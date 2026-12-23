@@ -285,7 +285,7 @@
   <footer>
     Editor de Vídeo Autônomo · projeto de <b>Daniell Santtos</b> ·
     <a href="https://www.instagram.com/roniereooficial" target="_blank" rel="noopener">@roniereooficial</a><br>
-    Base de edição: referência V13 aprovada · versão web v12
+    Base de edição: referência V13 aprovada · versão web v13
   </footer>
 </div>
 
@@ -969,18 +969,26 @@ $('autoBtn').addEventListener('click', async () => {
         c.font = '800 '+(fs*.95)+'px Inter, sans-serif';
         c.fillText(brand[0], cx, cy2+fs*.03);
         c.textAlign = 'left'; c.fillStyle = '#0a0a0a';
-        c.font = '800 '+(fs*.92)+'px Inter, sans-serif';
         var bx = cx + R + fs*.45;
+        c.save();
+        c.font = '700 '+(fs*.52)+'px Inter, sans-serif';
+        try{ c.letterSpacing = (fs*.34)+'px'; }catch(e){}
+        c.fillText(brand, bx + fs*.04, cy2 - fs*.78);
+        c.restore();
+        c.font = '800 '+(fs*.92)+'px Inter, sans-serif';
         var rest = brand.slice(1);
         var rx = bx;
         for (var j=0;j<rest.length;j++){
           var ch2 = rest[j];
           if (ch2 === 'O'){
             var ts2 = fs*.3;
+            c.shadowColor = ORANGE;
+            c.shadowBlur = H*.01 * (0.7 + 0.3*Math.sin(tGlobal*4));
             c.fillStyle = ORANGE;
             c.beginPath();
             c.moveTo(rx+fs*.06, cy2-ts2); c.lineTo(rx+fs*.06, cy2+ts2); c.lineTo(rx+fs*.06+ts2*1.55, cy2);
             c.closePath(); c.fill();
+            c.shadowBlur = 0;
             c.fillStyle = '#0a0a0a';
             rx += fs*.72;
           } else {
@@ -1009,6 +1017,8 @@ $('autoBtn').addEventListener('click', async () => {
       var p = smooth(Math.min(1, Math.max(0,(lt - .18 - i*.24)/.28)));
       c.save(); c.globalAlpha = p*exit; c.textAlign = 'left';
       c.fillStyle = dark ? '#ffffff' : '#0a0a0a';
+      if (p < 1){ c.shadowColor = dark ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.7)';
+                   c.shadowBlur = (1-p)*H*.014; }
       c.fillText(w, x, cy + (1-p)*fs*.45);
       c.restore();
       x += c.measureText(w + ' ').width;
@@ -1018,13 +1028,20 @@ $('autoBtn').addEventListener('click', async () => {
     var ease = smooth(travel);
     var dotX = x0 + ease * W*.58;
     var dotY = cy - fs*1.15 - Math.pow(ease,2.2)*H*.16 + Math.sin(ease*Math.PI)*H*.012;
-    c.save(); c.globalAlpha = exit * (travel>=1 ? 0 : 1);
-    c.shadowColor = ORANGE; c.shadowBlur = H*.012;
-    c.fillStyle = ORANGE;
-    c.beginPath();
-    c.ellipse(dotX, dotY, H*.0085, H*.006, -.55, 0, Math.PI*2);
-    c.fill();
-    c.restore();
+    for (var tr=4; tr>=0; tr--){
+      var tt = Math.max(0, travel - tr*.028);
+      var te = smooth(tt);
+      var tx2 = x0 + te * W*.58;
+      var ty2 = cy - fs*1.15 - Math.pow(te,2.2)*H*.16 + Math.sin(te*Math.PI)*H*.012;
+      c.save();
+      c.globalAlpha = exit * (travel>=1 ? 0 : 1) * (1 - tr*.19);
+      if (tr === 0){ c.shadowColor = ORANGE; c.shadowBlur = H*.012; }
+      c.fillStyle = ORANGE;
+      c.beginPath();
+      c.ellipse(tx2, ty2, H*.0085*(1+tr*.16), H*.006*(1-tr*.07), -.55, 0, Math.PI*2);
+      c.fill();
+      c.restore();
+    }
     // círculo de transição no fim da cena
     if (lt > dur-.34){
       var cp = smooth((lt-(dur-.34))/.34);
@@ -1077,6 +1094,18 @@ $('autoBtn').addEventListener('click', async () => {
       pg.gain.exponentialRampToValueAtTime(.001, t0+acc+.6);
       pop.connect(pg); pg.connect(master);
       pop.start(t0+acc+.42); pop.stop(t0+acc+.62);
+      // whoosh da transição circular
+      var wdur = .4, wbuf = actx.createBuffer(1, actx.sampleRate*wdur, actx.sampleRate);
+      var wdata = wbuf.getChannelData(0);
+      for (var wi2=0; wi2<wdata.length; wi2++) wdata[wi2] = (Math.random()*2-1) * Math.sin(Math.PI*wi2/wdata.length);
+      var wsrc = actx.createBufferSource(); wsrc.buffer = wbuf;
+      var wbp = actx.createBiquadFilter(); wbp.type='bandpass'; wbp.Q.value=.8;
+      var wst = t0+acc+Math.max(0,scene.dur-.34);
+      wbp.frequency.setValueAtTime(320, wst);
+      wbp.frequency.exponentialRampToValueAtTime(1800, wst+wdur*.8);
+      var wg = actx.createGain(); wg.gain.value = .35;
+      wsrc.connect(wbp); wbp.connect(wg); wg.connect(master);
+      wsrc.start(wst);
       if (scene.outro){
         // lock: clique + tom de confirmação
         [880, 1318].forEach(function(freq, ni){
