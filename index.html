@@ -7,7 +7,7 @@
 <meta name="description" content="Editor de vídeo autônomo: plaquinhas de nome, legendas e fecho de marca no estilo Daniell Santtos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Sora:wght@600;700;800&family=Great+Vibes&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Sora:wght@600;700;800&family=Great+Vibes&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#05070c; --surface:rgba(255,255,255,.035); --border:rgba(255,255,255,.09);
@@ -898,22 +898,35 @@ $('autoBtn').addEventListener('click', async () => {
   function easeOutBack(t){ var c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); }
 
   function scriptFromTheme(theme){
-    var t = theme.trim();
-    return [
-      'você já parou pra pensar em ' + t + '?',
-      'a maioria ignora isso',
-      'mas quem entende, sai na frente',
-      t + ' muda o jogo',
-      'resultado aparece pra quem age',
-      'comece hoje'
+    var t = theme.trim().toLowerCase();
+    var templates = [
+      ['ninguém te conta isso sobre ' + t,
+       'mas a verdade é simples',
+       t + ' bem feito vende sozinho',
+       'o cliente decide em 3 segundos',
+       'sua imagem fala antes de você',
+       'faça valer cada olhar'],
+      ['para de perder cliente com ' + t + ' fraco',
+       'presença forte gera confiança',
+       'confiança gera venda',
+       t + ' é o seu cartão de visita',
+       'quem aparece, é lembrado',
+       'comece agora']
     ];
+    return templates[Math.floor(Math.random()*templates.length)];
   }
 
   function drawScene(c, W, H, text, lt, dur, tGlobal){
     // fundo aurora animado
     var g = c.createLinearGradient(0,0,W,H);
-    g.addColorStop(0,'#05070c'); g.addColorStop(1,'#0a1220');
+    g.addColorStop(0,'#070a12'); g.addColorStop(.55,'#05070c'); g.addColorStop(1,'#0b1524');
     c.fillStyle = g; c.fillRect(0,0,W,H);
+    // grade sutil em perspectiva
+    c.save();
+    c.strokeStyle = 'rgba(120,180,255,.05)'; c.lineWidth = 1;
+    for (var gx=0; gx<=W; gx+=W/9){ c.beginPath(); c.moveTo(gx,0); c.lineTo(gx,H); c.stroke(); }
+    for (var gy=0; gy<=H; gy+=H/16){ c.beginPath(); c.moveTo(0,gy); c.lineTo(W,gy); c.stroke(); }
+    c.restore();
     var blobs = [
       {x:.82,y:.12,r:.55,col:'34,211,238',sp:.5},
       {x:.1,y:.45,r:.5,col:'129,140,248',sp:.35},
@@ -937,6 +950,22 @@ $('autoBtn').addEventListener('click', async () => {
       c.fill();
     }
     c.restore();
+    // palavra gigante de fundo (profundidade)
+    if (text){
+      var wwords = text.split(/\s+/);
+      var wkey = wwords.reduce(function(a,b){ return b.length>a.length?b:a; },'');
+      c.save();
+      c.font = '900 '+(H*.16)+'px Inter, sans-serif';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillStyle = 'rgba(255,255,255,.045)';
+      var drift = Math.sin(tGlobal*.35)*W*.02;
+      c.fillText(wkey.toLowerCase(), W/2+drift, H*.44);
+      c.restore();
+    }
+    // vinheta
+    var vg = c.createRadialGradient(W/2,H*.44,H*.18,W/2,H*.5,H*.78);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,.55)');
+    c.fillStyle = vg; c.fillRect(0,0,W,H);
 
     if (!text) return;
     var words = text.replace(/[.,;:]+$/,'').split(/\s+/).filter(Boolean);
@@ -977,7 +1006,7 @@ $('autoBtn').addEventListener('click', async () => {
     if (after){
       var p2 = Math.min(1, Math.max(0,(lt-.18)/.32));
       if (after.split(/\s+/).length <= 2){
-        c.font = (H*.05)+'px "Great Vibes", cursive';
+        c.font = 'italic '+(H*.042)+'px "Instrument Serif", serif';
         c.fillStyle = 'rgba(255,255,255,'+(.95*p2)+')';
         c.fillText(after.toLowerCase(), W/2, cy + H*.105);
       } else {
@@ -1003,9 +1032,29 @@ $('autoBtn').addEventListener('click', async () => {
     var master = actx.createGain(); master.gain.value = .16;
     master.connect(dest);
     var chords = [[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,196,246.94]];
+    var bassNotes = [110,87.31,98,82.41];
     var t0 = actx.currentTime + .05;
     for (var bar=0; bar*2.4 < seconds; bar++){
       var chord = chords[bar % chords.length];
+      // baixo
+      var bass = actx.createOscillator(); bass.type='triangle';
+      bass.frequency.value = bassNotes[bar % bassNotes.length];
+      var bg2 = actx.createGain(); var bstart = t0 + bar*2.4;
+      bg2.gain.setValueAtTime(0,bstart);
+      bg2.gain.linearRampToValueAtTime(.5,bstart+.15);
+      bg2.gain.exponentialRampToValueAtTime(.001,bstart+2.3);
+      bass.connect(bg2); bg2.connect(master);
+      bass.start(bstart); bass.stop(bstart+2.4);
+      // arpejo suave
+      chord.concat(chord.map(function(f){return f*2;})).forEach(function(freq, ni){
+        var osc2 = actx.createOscillator(); osc2.type='sine'; osc2.frequency.value = freq*2;
+        var g2 = actx.createGain(); var st = t0 + bar*2.4 + ni*.3;
+        g2.gain.setValueAtTime(0,st);
+        g2.gain.linearRampToValueAtTime(.12,st+.03);
+        g2.gain.exponentialRampToValueAtTime(.001,st+.55);
+        osc2.connect(g2); g2.connect(master);
+        osc2.start(st); osc2.stop(st+.6);
+      });
       chord.forEach(function(freq){
         var osc = actx.createOscillator(); osc.type = 'sine'; osc.frequency.value = freq;
         var g = actx.createGain();
