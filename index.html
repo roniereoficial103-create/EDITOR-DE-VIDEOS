@@ -290,7 +290,7 @@
   <footer>
     Editor de Vídeo Autônomo · projeto de <b>Daniell Santtos</b> ·
     <a href="https://www.instagram.com/roniereooficial" target="_blank" rel="noopener">@roniereooficial</a><br>
-    Base de edição: referência V13 aprovada · versão web v18
+    Base de edição: referência V13 aprovada · versão web v19
   </footer>
 </div>
 
@@ -1077,6 +1077,14 @@ $('autoBtn').addEventListener('click', async () => {
     var vg = c.createRadialGradient(W/2,H*.42,H*.15,W/2,H*.5,H*.85);
     vg.addColorStop(0,'rgba(255,255,255,.5)'); vg.addColorStop(1,'rgba(120,110,95,.22)');
     c.fillStyle = vg; c.fillRect(0,0,W,H);
+    // manchas duotone em parallax
+    [[.12,.18,.42,'8,121,79'],[.92,.55,.5,'7,61,48'],[.2,.88,.38,'50,214,138']].forEach(function(b,i){
+      var bx = W*(b[0] + Math.sin(tGlobal*.45+i*2.2)*.045);
+      var by = H*(b[1] + Math.cos(tGlobal*.38+i*1.7)*.03);
+      var rg = c.createRadialGradient(bx,by,0,bx,by,W*b[2]);
+      rg.addColorStop(0,'rgba('+b[3]+',.16)'); rg.addColorStop(1,'rgba('+b[3]+',0)');
+      c.fillStyle = rg; c.fillRect(0,0,W,H);
+    });
     if (!text) return;
     c.textAlign = 'center'; c.textBaseline = 'middle';
     var exit = lt > dur-.16 ? Math.max(0,(dur-lt)/.16) : 1;
@@ -1142,11 +1150,11 @@ $('autoBtn').addEventListener('click', async () => {
       c.save(); c.globalAlpha = p1*exit;
       c.font = '600 '+(H*.027)+'px Inter, sans-serif';
       c.fillStyle = '#1c1a17';
-      c.fillText(before, W/2, H*.205 + (1-p1)*H*.012);
+      c.fillText(before, W/2, H*.19 + (1-p1)*H*.012);
       c.restore();
     }
     // palavra-chave serifada verde com blur-in
-    var fs = H*.105;
+    var fs = H*.155;
     c.font = 'italic 700 '+fs+'px "Instrument Serif", serif';
     var tw2 = c.measureText(key).width;
     if (tw2 > W*.9){ fs *= (W*.9)/tw2; c.font = 'italic 700 '+fs+'px "Instrument Serif", serif'; }
@@ -1155,23 +1163,24 @@ $('autoBtn').addEventListener('click', async () => {
     c.fillStyle = '#08794F';
     c.shadowColor = 'rgba(8,121,79,.55)';
     c.shadowBlur = (1-kp)*H*.012;
-    c.fillText(key, W/2, H*.295 + (1-kp)*H*.014);
+    c.fillText(key, W/2, H*.33 + (1-kp)*H*.02);
     c.restore();
     if (after){
       var p2 = smooth(Math.min(1, Math.max(0,(lt-.55)/.35)));
       c.save(); c.globalAlpha = p2*exit;
       c.font = '600 '+(H*.026)+'px Inter, sans-serif';
       c.fillStyle = '#1c1a17';
-      c.fillText(after, W/2, H*.375);
+      c.fillText(after, W/2, H*.435);
       c.restore();
     }
     // cartão polaroid embaixo (placeholder da imagem da cena)
-    var cardP = smooth(Math.min(1, Math.max(0,(lt-.35)/.55)));
+    var cardRaw = Math.min(1, Math.max(0,(lt-.3)/.5));
+    var cardP = smooth(cardRaw);
     if (cardP > 0){
-      var cw = W*.52, ch = H*.30;
-      var cx = W/2, cy = H*.66 + (1-cardP)*H*.05;
+      var cw = W*.58, ch = H*.32;
+      var cx = W/2, cy = H*.68 + (1-cardP)*H*.22;
       c.save(); c.globalAlpha = cardP*exit;
-      c.translate(cx, cy); c.rotate(-.035 + Math.sin(tGlobal*.7)*.006);
+      c.translate(cx, cy); c.rotate(-.09 + cardP*.055 + Math.sin(tGlobal*.7)*.006); var cs = .85+cardP*.15; c.scale(cs,cs);
       c.shadowColor = 'rgba(30,25,18,.28)'; c.shadowBlur = H*.008; c.shadowOffsetY = H*.01;
       c.fillStyle = '#ffffff';
       c.beginPath(); c.roundRect(-cw/2, -ch/2, cw, ch, 10); c.fill();
@@ -1318,7 +1327,7 @@ $('autoBtn').addEventListener('click', async () => {
     var genStyle = $('genStyle').value;
     var scenes = lines.map(function(text){
       var wc = text.split(/\s+/).length;
-      return { text:text, dur: Math.max(1.9, .14 + wc*.19 + 1.05) };
+      return { text:text, dur: genStyle==='verde' ? Math.max(1.5, .5+wc*.16) : Math.max(1.9, .14 + wc*.19 + 1.05) };
     });
     if (outroLine) scenes.push({ text: outroLine, dur: 4.2, outro: true });
     var total = scenes.reduce(function(a,s){return a+s.dur;},0) + .4;
