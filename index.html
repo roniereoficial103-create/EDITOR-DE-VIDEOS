@@ -285,7 +285,7 @@
   <footer>
     Editor de Vídeo Autônomo · projeto de <b>Daniell Santtos</b> ·
     <a href="https://www.instagram.com/roniereooficial" target="_blank" rel="noopener">@roniereooficial</a><br>
-    Base de edição: referência V13 aprovada · versão web v15
+    Base de edição: referência V13 aprovada · versão web v16
   </footer>
 </div>
 
@@ -924,6 +924,9 @@ $('autoBtn').addEventListener('click', async () => {
     var dark = isOutro ? (lt < dur*.72) : (sceneIdx % 2 === 0);
     c.fillStyle = dark ? '#0a0a0a' : '#ffffff';
     c.fillRect(0,0,W,H);
+    var camZ = 1 + smooth(Math.min(1, lt/Math.max(.1,dur))) * .055;
+    c.save();
+    c.translate(W/2, H*.47); c.scale(camZ, camZ); c.translate(-W/2, -H*.47);
     if (!text) return;
     c.textBaseline = 'middle';
 
@@ -960,7 +963,7 @@ $('autoBtn').addEventListener('click', async () => {
         // lockup final no branco: círculo + marca
         var lp = smooth(Math.min(1,(lt-dur*.72)/.45));
         c.save(); c.globalAlpha = lp;
-        var cx = W*.30, cy2 = H*.47, R = fs*.95;
+        var cx = W*.24, cy2 = H*.47, R = fs*.95;
         c.fillStyle = '#0a0a0a';
         c.beginPath(); c.arc(cx, cy2, R, 0, Math.PI*2); c.fill();
         c.strokeStyle = ORANGE; c.lineWidth = Math.max(2,H*.0022);
@@ -970,13 +973,17 @@ $('autoBtn').addEventListener('click', async () => {
         c.fillText(brand[0], cx, cy2+fs*.03);
         c.textAlign = 'left'; c.fillStyle = '#0a0a0a';
         var bx = cx + R + fs*.45;
-        c.save();
-        c.font = '700 '+(fs*.52)+'px Inter, sans-serif';
-        try{ c.letterSpacing = (fs*.34)+'px'; }catch(e){}
-        c.fillText(brand, bx + fs*.04, cy2 - fs*.78);
-        c.restore();
+        // lockup em duas linhas sem duplicar a marca (antes saía ÁGIL / GIL)
+        var topLine = (brand === 'ÁGIL') ? 'SOLUÇÕES VISUAIS' : '';
+        if (topLine){
+          c.save();
+          c.font = '700 '+(fs*.30)+'px Inter, sans-serif';
+          try{ c.letterSpacing = (fs*.10)+'px'; }catch(e){}
+          c.fillText(topLine, bx + fs*.04, cy2 - fs*.78);
+          c.restore();
+        }
         c.font = '800 '+(fs*.92)+'px Inter, sans-serif';
-        var rest = brand.slice(1);
+        var rest = brand;
         var rx = bx;
         for (var j=0;j<rest.length;j++){
           var ch2 = rest[j];
@@ -998,6 +1005,7 @@ $('autoBtn').addEventListener('click', async () => {
         }
         c.restore();
       }
+      c.restore(); // câmera
       return;
     }
 
@@ -1014,25 +1022,27 @@ $('autoBtn').addEventListener('click', async () => {
     var exit = lt > dur-.14 ? Math.max(0,(dur-lt)/.14) : 1;
     var x = x0;
     words.forEach(function(w,i){
-      var p = smooth(Math.min(1, Math.max(0,(lt - .18 - i*.24)/.28)));
-      c.save(); c.globalAlpha = p*exit; c.textAlign = 'left';
+      var raw = Math.min(1, Math.max(0,(lt - .14 - i*.19)/.3));
+      var p = smooth(raw);
+      var over = raw < 1 ? Math.sin(raw*Math.PI)*fs*.06 : 0;
+      c.save(); c.globalAlpha = Math.min(1,raw*1.6)*exit; c.textAlign = 'left';
       c.fillStyle = dark ? '#ffffff' : '#0a0a0a';
-      if (p < 1){ c.shadowColor = dark ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.7)';
-                   c.shadowBlur = (1-p)*H*.014; }
-      c.fillText(w, x, cy + (1-p)*fs*.45);
+      if (raw < 1){ c.shadowColor = dark ? 'rgba(255,255,255,.85)' : 'rgba(0,0,0,.7)';
+                   c.shadowBlur = (1-raw)*H*.016; }
+      c.fillText(w, x - (1-p)*W*.055 + over, cy + (1-p)*fs*.3);
       c.restore();
       x += c.measureText(w + ' ').width;
     });
     // ponto laranja viaja sobre a frase e sai pra cima-direita
-    var travel = Math.min(1, Math.max(0,(lt-.1)) / Math.max(.7,(words.length*.24+.55)));
+    var travel = Math.min(1, Math.max(0,(lt-.08)) / Math.max(.55,(words.length*.19+.4)));
     var ease = smooth(travel);
     var dotX = x0 + ease * W*.58;
-    var dotY = cy - fs*1.15 - Math.pow(ease,2.2)*H*.16 + Math.sin(ease*Math.PI)*H*.012;
+    var dotY = cy - fs*1.15 - Math.pow(ease,2.2)*H*.20 + Math.sin(ease*Math.PI)*H*.02;
     for (var tr=3; tr>=0; tr--){
       var tt = Math.max(0, travel - tr*.028);
       var te = smooth(tt);
       var tx2 = x0 + te * W*.58;
-      var ty2 = cy - fs*1.15 - Math.pow(te,2.2)*H*.16 + Math.sin(te*Math.PI)*H*.012;
+      var ty2 = cy - fs*1.15 - Math.pow(te,2.2)*H*.20 + Math.sin(te*Math.PI)*H*.02;
       c.save();
       c.globalAlpha = exit * (travel>=1 ? 0 : 1) * (1 - tr*.26);
       if (tr === 0){ c.shadowColor = ORANGE; c.shadowBlur = H*.012; }
@@ -1042,13 +1052,14 @@ $('autoBtn').addEventListener('click', async () => {
       c.fill();
       c.restore();
     }
-    // círculo de transição no fim da cena
-    if (lt > dur-.34){
-      var cp = smooth((lt-(dur-.34))/.34);
+    c.restore(); // câmera
+    // círculo de transição no fim da cena (rápido, com punch)
+    if (lt > dur-.3){
+      var cp = smooth((lt-(dur-.3))/.3);
       c.save();
       c.fillStyle = dark ? '#ffffff' : '#0a0a0a';
       c.beginPath();
-      c.arc(W*.78, H*.30, cp*W*1.05, 0, Math.PI*2);
+      c.arc(W*.78, H*.30, cp*W*1.15, 0, Math.PI*2);
       c.fill();
       c.restore();
     }
@@ -1077,7 +1088,7 @@ $('autoBtn').addEventListener('click', async () => {
       for (var wi=0; wi<wc2; wi++){
         var clk = actx.createOscillator(); clk.type = 'square';
         clk.frequency.value = 1900;
-        var cg = actx.createGain(); var cst = t0+acc+.18+wi*.24;
+        var cg = actx.createGain(); var cst = t0+acc+.14+wi*.19;
         cg.gain.setValueAtTime(0, cst);
         cg.gain.linearRampToValueAtTime(.06, cst+.008);
         cg.gain.exponentialRampToValueAtTime(.001, cst+.05);
@@ -1174,7 +1185,7 @@ $('autoBtn').addEventListener('click', async () => {
 
     var scenes = lines.map(function(text){
       var wc = text.split(/\s+/).length;
-      return { text:text, dur: Math.max(2.0, .18 + wc*.24 + 1.15) };
+      return { text:text, dur: Math.max(1.9, .14 + wc*.19 + 1.05) };
     });
     if (outroLine) scenes.push({ text: outroLine, dur: 4.2, outro: true });
     var total = scenes.reduce(function(a,s){return a+s.dur;},0) + .4;
