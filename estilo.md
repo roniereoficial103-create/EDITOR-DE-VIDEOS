@@ -63,3 +63,10 @@ ficam no Drive — são binários e não entram neste repositório.
 - Motions genéricos sem sincronia com a fala.
 - Som refeito sem aprovação (a V12 foi descartada pelo som — preservar
   voz e trilha aprovadas quando o pedido for só de efeitos).
+
+## Referência editorial (vídeo do Premiere, 22 dez 2026)
+- Tipografia mista no centro da tela: apoio fino minúsculo + palavra-chave gigante bold minúscula + fecho em script (Great Vibes) quando curto.
+- Números com contagem animada (ex.: 0 → 520K).
+- Light leak laranja/vermelho como transição entre ideias.
+- Punch-in a cada troca de legenda; palavra-chave gigante no topo com blur/overshoot e wipe.
+- Implementado no site v5 (index.html).

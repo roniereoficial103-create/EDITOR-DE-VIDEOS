@@ -244,6 +244,37 @@
     </div>
   </div>
 
+
+  <div class="card reveal" style="margin-top:26px;border-color:rgba(129,140,248,.5)">
+    <h2>🎨 Gerar vídeo do zero — sem subir nada</h2>
+    <p class="hint">Digite um tema e o editor escreve o roteiro, ou cole seu roteiro (uma ideia por linha). Ele gera o vídeo vertical com tipografia animada, fundo em movimento, light leak e trilha ambiente — pronto pra baixar.</p>
+    <div class="row">
+      <div>
+        <label>Tema do vídeo</label>
+        <input type="text" id="genTheme" placeholder="Ex.: fachadas que vendem">
+      </div>
+      <div>
+        <label>Marca (fecho)</label>
+        <input type="text" id="genBrand" placeholder="Ex.: ÁGIL SOLUÇÕES VISUAIS">
+      </div>
+    </div>
+    <label>Roteiro (opcional — uma ideia por linha; vazio = gerar pelo tema)</label>
+    <input type="text" id="genScript" placeholder="Ex.: sua fachada fala antes de você / cliente decide em 3 segundos / invista em presença">
+    <div class="actions">
+      <button class="btn btn-primary" id="genBtn">🎬 Gerar vídeo</button>
+    </div>
+    <div class="status" id="genStatus">
+      <span id="genStatusText"></span>
+      <div class="bar"><i id="genStatusBar"></i></div>
+    </div>
+    <div class="result" id="genResult">
+      <video id="genVideo" controls playsinline style="width:100%;max-width:340px;border-radius:14px;background:#000;display:block;margin:0 auto"></video>
+      <div class="actions">
+        <a class="btn btn-primary" id="genDownload" download="video-gerado.mp4">⬇ Baixar vídeo gerado</a>
+      </div>
+    </div>
+  </div>
+
   <div class="steps">
     <div class="step reveal"><span class="n">PASSO 01</span><b>Escolha o vídeo</b><span>Horizontal ou vertical — o formato original é preservado, rosto sempre livre.</span></div>
     <div class="step reveal"><span class="n">PASSO 02</span><b>Marque nomes e legendas</b><span>Plaquinhas quando a pessoa é citada, legendas curtas sincronizadas com a fala.</span></div>
@@ -857,6 +888,209 @@ $('autoBtn').addEventListener('click', async () => {
     btn.disabled = false;
   }
 });
+</script>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  function easeOutBack(t){ var c1=1.70158, c3=c1+1; return 1 + c3*Math.pow(t-1,3) + c1*Math.pow(t-1,2); }
+
+  function scriptFromTheme(theme){
+    var t = theme.trim();
+    return [
+      'você já parou pra pensar em ' + t + '?',
+      'a maioria ignora isso',
+      'mas quem entende, sai na frente',
+      t + ' muda o jogo',
+      'resultado aparece pra quem age',
+      'comece hoje'
+    ];
+  }
+
+  function drawScene(c, W, H, text, lt, dur, tGlobal){
+    // fundo aurora animado
+    var g = c.createLinearGradient(0,0,W,H);
+    g.addColorStop(0,'#05070c'); g.addColorStop(1,'#0a1220');
+    c.fillStyle = g; c.fillRect(0,0,W,H);
+    var blobs = [
+      {x:.82,y:.12,r:.55,col:'34,211,238',sp:.5},
+      {x:.1,y:.45,r:.5,col:'129,140,248',sp:.35},
+      {x:.9,y:.9,r:.45,col:'56,189,248',sp:.42}
+    ];
+    blobs.forEach(function(b,i){
+      var bx = W*(b.x + Math.sin(tGlobal*b.sp+i*2)*.06);
+      var by = H*(b.y + Math.cos(tGlobal*b.sp*.8+i)*.05);
+      var rg = c.createRadialGradient(bx,by,0,bx,by,W*b.r);
+      rg.addColorStop(0,'rgba('+b.col+',.28)');
+      rg.addColorStop(1,'rgba('+b.col+',0)');
+      c.fillStyle = rg; c.fillRect(0,0,W,H);
+    });
+    // partículas subindo
+    c.save();
+    for (var i=0;i<46;i++){
+      var px = (i*137.5) % W;
+      var py = H - ((tGlobal*36*(0.5+(i%5)/6) + i*211) % (H+40)) + 20;
+      c.beginPath(); c.arc(px,py,1.6+(i%3),0,Math.PI*2);
+      c.fillStyle = 'rgba(140,220,255,'+(.18+(i%4)*.09)+')';
+      c.fill();
+    }
+    c.restore();
+
+    if (!text) return;
+    var words = text.replace(/[.,;:]+$/,'').split(/\s+/).filter(Boolean);
+    var hi = 0;
+    words.forEach(function(w,i){ if (w.length > words[hi].length) hi = i; });
+    var before = words.slice(0,hi).join(' ');
+    var key = words[hi].toLowerCase();
+    var after = words.slice(hi+1).join(' ');
+    var alpha = Math.min(1, lt/.18) * (lt > dur-.18 ? Math.max(0,(dur-lt)/.18) : 1);
+    var cy = H*.44;
+    c.save();
+    c.globalAlpha = alpha;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.shadowColor = 'rgba(0,0,0,.5)'; c.shadowBlur = H*.008; c.shadowOffsetY = H*.003;
+    if (before){
+      var p1 = Math.min(1, lt/.3);
+      c.font = '300 '+(H*.032)+'px Inter, sans-serif';
+      c.fillStyle = 'rgba(255,255,255,'+(.92*p1)+')';
+      c.fillText(before.toLowerCase(), W/2, cy - H*.082 + (1-p1)*H*.014);
+    }
+    var fs = H*.088;
+    c.font = '900 '+fs+'px Inter, sans-serif';
+    var tw = c.measureText(key).width;
+    if (tw > W*.92) fs = fs*(W*.92/tw);
+    var pop = lt < .34 ? .65 + .35*easeOutBack(lt/.34) : 1;
+    c.save();
+    c.translate(W/2, cy); c.scale(pop,pop);
+    c.font = '900 '+fs+'px Inter, sans-serif';
+    var grad = c.createLinearGradient(0,-fs/2,0,fs/2);
+    grad.addColorStop(0,'#ffffff'); grad.addColorStop(1,'#a9d6f5');
+    c.fillStyle = grad;
+    c.fillText(key, 0, 0);
+    c.restore();
+    // barrinha
+    var bw = W*.34*Math.min(1, lt/.5);
+    c.fillStyle = '#22d3ee';
+    c.beginPath(); c.roundRect(W/2-bw/2, cy+H*.058, bw, Math.max(5,H*.005), 4); c.fill();
+    if (after){
+      var p2 = Math.min(1, Math.max(0,(lt-.18)/.32));
+      if (after.split(/\s+/).length <= 2){
+        c.font = (H*.05)+'px "Great Vibes", cursive';
+        c.fillStyle = 'rgba(255,255,255,'+(.95*p2)+')';
+        c.fillText(after.toLowerCase(), W/2, cy + H*.105);
+      } else {
+        c.font = '300 '+(H*.03)+'px Inter, sans-serif';
+        c.fillStyle = 'rgba(255,255,255,'+(.92*p2)+')';
+        c.fillText(after.toLowerCase(), W/2, cy + H*.108);
+      }
+    }
+    c.restore();
+    // light leak na entrada da cena
+    if (lt < .3){
+      var a = (1-lt/.3)*.5;
+      var lg = c.createRadialGradient(W*.85,H*.08,0,W*.85,H*.08,W*1.15);
+      lg.addColorStop(0,'rgba(255,190,90,'+a+')');
+      lg.addColorStop(.45,'rgba(255,90,40,'+(a*.6)+')');
+      lg.addColorStop(1,'rgba(200,30,60,0)');
+      c.save(); c.globalCompositeOperation='screen';
+      c.fillStyle = lg; c.fillRect(0,0,W,H); c.restore();
+    }
+  }
+
+  function ambientMusic(actx, dest, seconds){
+    var master = actx.createGain(); master.gain.value = .16;
+    master.connect(dest);
+    var chords = [[220,261.63,329.63],[174.61,220,261.63],[196,246.94,293.66],[164.81,196,246.94]];
+    var t0 = actx.currentTime + .05;
+    for (var bar=0; bar*2.4 < seconds; bar++){
+      var chord = chords[bar % chords.length];
+      chord.forEach(function(freq){
+        var osc = actx.createOscillator(); osc.type = 'sine'; osc.frequency.value = freq;
+        var g = actx.createGain();
+        var start = t0 + bar*2.4;
+        g.gain.setValueAtTime(0, start);
+        g.gain.linearRampToValueAtTime(.33, start+.7);
+        g.gain.linearRampToValueAtTime(0, start+2.6);
+        osc.connect(g); g.connect(master);
+        osc.start(start); osc.stop(start+2.7);
+      });
+    }
+  }
+
+  $('genBtn').addEventListener('click', function(){
+    var theme = $('genTheme').value.trim();
+    var scriptText = $('genScript').value.trim();
+    var brand = $('genBrand').value.trim();
+    var lines;
+    if (scriptText) lines = scriptText.split('/').map(function(l){return l.trim();}).filter(Boolean);
+    else if (theme) lines = scriptFromTheme(theme);
+    else { $('genTheme').focus(); return; }
+    if (brand) lines.push(brand.toLowerCase());
+
+    var scenes = lines.map(function(text){
+      var wc = text.split(/\s+/).length;
+      return { text:text, dur: Math.max(1.7, Math.min(3.4, .9 + wc*.34)) };
+    });
+    var total = scenes.reduce(function(a,s){return a+s.dur;},0) + .4;
+
+    var btn = $('genBtn'); btn.disabled = true;
+    $('genResult').style.display = 'none';
+    $('genStatus').classList.add('show');
+    $('genStatusText').textContent = 'Gerando seu vídeo (' + Math.round(total) + 's)…';
+    $('genStatusBar').style.width = '0%';
+
+    var W = 1080, H = 1920;
+    var canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    var c = canvas.getContext('2d');
+    var stream = canvas.captureStream(30);
+    var actx = null;
+    try {
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      var dest = actx.createMediaStreamDestination();
+      dest.stream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
+      ambientMusic(actx, dest, total);
+    } catch(e){}
+    var mime = ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4',
+                'video/webm;codecs=vp9,opus','video/webm']
+      .filter(function(m){ return window.MediaRecorder && MediaRecorder.isTypeSupported(m); })[0];
+    if (!mime){
+      $('genStatusText').textContent = 'Seu navegador não suporta gerar vídeo. Tente no Chrome.';
+      btn.disabled = false; return;
+    }
+    var rec = new MediaRecorder(stream, {mimeType:mime, videoBitsPerSecond:10000000});
+    var chunks = [];
+    rec.ondataavailable = function(e){ if (e.data.size) chunks.push(e.data); };
+    rec.onstop = function(){
+      var blob = new Blob(chunks, {type:mime.split(';')[0]});
+      var url = URL.createObjectURL(blob);
+      $('genVideo').src = url;
+      $('genDownload').href = url;
+      $('genDownload').download = 'video-gerado.' + (mime.indexOf('mp4')>=0?'mp4':'webm');
+      $('genResult').style.display = 'block';
+      $('genStatusText').textContent = 'Vídeo gerado! Confira e baixe abaixo.';
+      $('genStatusBar').style.width = '100%';
+      btn.disabled = false;
+      if (actx) actx.close();
+      $('genResult').scrollIntoView({behavior:'smooth'});
+    };
+    rec.start(250);
+    var start = performance.now();
+    (function frame(now){
+      var t = (now - start)/1000;
+      var acc = 0, scene = null, lt = 0;
+      for (var i=0;i<scenes.length;i++){
+        if (t < acc + scenes[i].dur){ scene = scenes[i]; lt = t - acc; break; }
+        acc += scenes[i].dur;
+      }
+      drawScene(c, W, H, scene ? scene.text : '', lt, scene ? scene.dur : 1, t);
+      $('genStatusBar').style.width = Math.min(100, t/total*100) + '%';
+      if (t < total) requestAnimationFrame(frame);
+      else setTimeout(function(){ rec.stop(); }, 300);
+    })(performance.now());
+  });
+})();
 </script>
 </body>
 </html>
