@@ -946,7 +946,7 @@ $('autoBtn').addEventListener('click', async () => {
     c.restore();
 
     if (!text) return;
-    var alpha = Math.min(1, lt/.16) * (lt > dur-.16 ? Math.max(0,(dur-lt)/.16) : 1);
+    var alpha = Math.min(1, lt/.14) * (lt > dur-.133 ? Math.max(0,(dur-lt)/.133) : 1);
     c.save(); c.globalAlpha = alpha;
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.shadowColor = 'rgba(0,10,40,.55)'; c.shadowBlur = H*.007; c.shadowOffsetY = H*.003;
@@ -999,6 +999,7 @@ $('autoBtn').addEventListener('click', async () => {
       var p1 = smooth(Math.min(1, lt/.26));
       c.save(); c.globalAlpha = alpha*p1;
       c.font = '500 '+(H*.029)+'px Jost, sans-serif';
+      c.shadowBlur = lt < .167 ? (1-lt/.167)*12*(H/1920) + H*.007 : H*.007;
       try{ c.letterSpacing = (H*.0075)+'px'; }catch(e){}
       c.fillStyle = '#ffffff';
       c.fillText(before.toUpperCase(), W/2, cy - H*.088 + (1-p1)*H*.012);
@@ -1014,11 +1015,12 @@ $('autoBtn').addEventListener('click', async () => {
     tw = c.measureText(label).width;
     var reveal = smooth(Math.min(1, Math.max(0,(lt-.1)/.42)));
     var settle = lt < .6 ? 1.06 - .06*smooth(Math.min(1,lt/.6)) : 1;
+    var rise = lt < .267 ? (1-smooth(lt/.267))*24*(H/1920) : 0;
     c.save();
     c.beginPath();
     c.rect(W/2 - tw/2 - 8, cy - fs*.75, (tw+16)*reveal, fs*1.5);
     c.clip();
-    c.translate(W/2, cy); c.scale(settle, settle);
+    c.translate(W/2, cy + rise); c.scale(settle, settle);
     var grad = c.createLinearGradient(0,-fs/2,0,fs/2);
     grad.addColorStop(0,'#ffffff'); grad.addColorStop(1,'#a9d6f5');
     c.fillStyle = grad;

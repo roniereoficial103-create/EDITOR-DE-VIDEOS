@@ -70,3 +70,9 @@ ficam no Drive — são binários e não entram neste repositório.
 - Light leak laranja/vermelho como transição entre ideias.
 - Punch-in a cada troca de legenda; palavra-chave gigante no topo com blur/overshoot e wipe.
 - Implementado no site v5 (index.html).
+
+## CUTIVA V23 (estudado 22 dez 2026)
+- Catálogo: mask reveal, underline reveal, keyword pop/settle, chapter card, word-by-word.
+- House style: fundo #0B0D0A, texto #F4F5F2, accent #C6FF00, Outfit heavy + itálico; entry 260ms, settle 340ms, smoothstep, overshoot sutil.
+- Regras: rosto livre, máx. 2 famílias tipográficas, 1 ideia por tela, movimento acompanha a fala.
+- Gerador web v8: estilo V13 Ágil (Jost maiúscula espaçada + Bodoni Moda Bold branco/azul-claro, fundo estúdio azul, mask reveal, underline, fecho em círculo com CTA, SFX swish/pop/lock sintetizados).
