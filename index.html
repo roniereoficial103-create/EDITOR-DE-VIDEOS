@@ -285,7 +285,7 @@
   <footer>
     Editor de Vídeo Autônomo · projeto de <b>Daniell Santtos</b> ·
     <a href="https://www.instagram.com/roniereooficial" target="_blank" rel="noopener">@roniereooficial</a><br>
-    Base de edição: referência V13 aprovada · versão web v11
+    Base de edição: referência V13 aprovada · versão web v12
   </footer>
 </div>
 
@@ -919,108 +919,122 @@ $('autoBtn').addEventListener('click', async () => {
   function smooth(t){ return t*t*(3-2*t); }
   var ORANGE = '#f58a1f';
   function drawScene(c, W, H, text, lt, dur, tGlobal, isOutro, sceneIdx){
-    var dark = isOutro ? true : (sceneIdx % 2 === 1);
-    c.fillStyle = dark ? '#000000' : '#ffffff';
+    // template VANTA: fundo alterna preto/branco, texto pequeno à esquerda,
+    // palavras acumulam, ponto laranja viaja, círculo faz a transição
+    var dark = isOutro ? (lt < dur*.72) : (sceneIdx % 2 === 0);
+    c.fillStyle = dark ? '#0a0a0a' : '#ffffff';
     c.fillRect(0,0,W,H);
     if (!text) return;
     c.textBaseline = 'middle';
 
     if (isOutro){
-      // marca constrói letra a letra, com triângulo play laranja
-      var letters = text.toUpperCase().replace(/\s+/g,' ').split('');
-      var fs = H*.055;
+      var brand = text.toUpperCase().replace(/\s+/g,'');
+      var fs = H*.042;
       c.font = '800 '+fs+'px Inter, sans-serif';
-      var totalW = 0;
-      var widths = letters.map(function(ch){
-        var w = ch === ' ' ? fs*.45 : c.measureText(ch).width;
-        totalW += w + fs*.06; return w;
-      });
-      if (totalW > W*.88){
-        var r = (W*.88)/totalW; fs *= r;
-        c.font = '800 '+fs+'px Inter, sans-serif';
-        widths = letters.map(function(ch){ return ch === ' ' ? fs*.45 : c.measureText(ch).width; });
-        totalW = widths.reduce(function(a,b){return a+b;},0) + fs*.06*(letters.length-1);
-      }
-      var x = (W-totalW)/2, cy = H*.46;
-      letters.forEach(function(ch,i){
-        var p = smooth(Math.min(1, Math.max(0,(lt - .15 - i*.13)/.3)));
-        c.save(); c.globalAlpha = p;
-        c.fillStyle = '#ffffff';
-        c.textAlign = 'left';
-        c.fillText(ch, x, cy + (1-p)*fs*.35);
-        c.restore();
-        x += widths[i] + fs*.06;
-      });
-      // triângulo play após a última letra
-      var tp = smooth(Math.min(1, Math.max(0,(lt - .15 - letters.length*.13)/.35)));
-      if (tp > 0){
-        c.save(); c.globalAlpha = tp;
-        c.shadowColor = ORANGE; c.shadowBlur = H*.02*tp;
-        c.fillStyle = ORANGE;
-        var tx = (W+totalW)/2 + fs*.28, ts = fs*.42*tp;
-        c.beginPath();
-        c.moveTo(tx, cy-ts); c.lineTo(tx, cy+ts); c.lineTo(tx+ts*1.5, cy);
-        c.closePath(); c.fill();
+      var buildDur = Math.min(2.2, .4 + brand.length*.22);
+      var shown = Math.min(brand.length, Math.floor(Math.max(0, lt-.25)/.22) + (lt>.25?1:0));
+      if (lt < dur*.72){
+        // constrói letra a letra à esquerda do centro; play substitui o "O"
+        var x = W*.30, cy = H*.47;
+        for (var i=0;i<shown;i++){
+          var ch = brand[i];
+          var p = smooth(Math.min(1, Math.max(0,(lt-.25-i*.22)/.25)));
+          c.save(); c.globalAlpha = p; c.textAlign = 'left';
+          if (ch === 'O'){
+            var ts = fs*.34;
+            var orange = lt > .25 + brand.length*.22 + .3;
+            c.fillStyle = orange ? ORANGE : '#ffffff';
+            if (orange){ c.shadowColor = ORANGE; c.shadowBlur = H*.014; }
+            c.beginPath();
+            c.moveTo(x+fs*.08, cy-ts); c.lineTo(x+fs*.08, cy+ts); c.lineTo(x+fs*.08+ts*1.55, cy);
+            c.closePath(); c.fill();
+            x += fs*.78;
+          } else {
+            c.fillStyle = '#ffffff';
+            c.fillText(ch, x, cy + (1-p)*fs*.3);
+            x += c.measureText(ch).width + fs*.07;
+          }
+          c.restore();
+        }
+      } else {
+        // lockup final no branco: círculo + marca
+        var lp = smooth(Math.min(1,(lt-dur*.72)/.45));
+        c.save(); c.globalAlpha = lp;
+        var cx = W*.30, cy2 = H*.47, R = fs*.95;
+        c.fillStyle = '#0a0a0a';
+        c.beginPath(); c.arc(cx, cy2, R, 0, Math.PI*2); c.fill();
+        c.strokeStyle = ORANGE; c.lineWidth = Math.max(2,H*.0022);
+        c.beginPath(); c.arc(cx, cy2, R, -Math.PI*.7, Math.PI*.35); c.stroke();
+        c.fillStyle = '#ffffff'; c.textAlign = 'center';
+        c.font = '800 '+(fs*.95)+'px Inter, sans-serif';
+        c.fillText(brand[0], cx, cy2+fs*.03);
+        c.textAlign = 'left'; c.fillStyle = '#0a0a0a';
+        c.font = '800 '+(fs*.92)+'px Inter, sans-serif';
+        var bx = cx + R + fs*.45;
+        var rest = brand.slice(1);
+        var rx = bx;
+        for (var j=0;j<rest.length;j++){
+          var ch2 = rest[j];
+          if (ch2 === 'O'){
+            var ts2 = fs*.3;
+            c.fillStyle = ORANGE;
+            c.beginPath();
+            c.moveTo(rx+fs*.06, cy2-ts2); c.lineTo(rx+fs*.06, cy2+ts2); c.lineTo(rx+fs*.06+ts2*1.55, cy2);
+            c.closePath(); c.fill();
+            c.fillStyle = '#0a0a0a';
+            rx += fs*.72;
+          } else {
+            c.fillText(ch2, rx, cy2);
+            rx += c.measureText(ch2).width + fs*.06;
+          }
+        }
         c.restore();
       }
       return;
     }
 
-    // kinetic typography: palavras entram uma a uma
+    // cena: frase pequena, esquerda, palavras acumulando
     var words = text.toUpperCase().replace(/[.,;:]+$/,'').split(/\s+/).filter(Boolean);
-    var stop = ['NINGUÉM','NINGUEM','VOCÊ','VOCE','SOBRE','ISSO','PARA','COM','UMA','QUE','MAS','BEM','ANTES','DEPOIS','CADA','SEU','SUA'];
-    var hi = -1, best = -1;
-    words.forEach(function(w,i){
-      var score = w.length + (i===words.length-1?2:0) - (i===0?3:0) - (stop.indexOf(w)>=0?10:0);
-      if (score > best){ best = score; hi = i; }
-    });
-    // quebra em linhas de até ~2 palavras / largura
-    var fs = H*.052;
+    var fs = H*.030;
     c.font = '800 '+fs+'px Inter, sans-serif';
-    var lines = [[]];
-    words.forEach(function(w,i){
-      var cur = lines[lines.length-1];
-      var test = cur.concat([w]).join(' ');
-      if (cur.length && c.measureText(test).width > W*.84) lines.push([w]);
-      else cur.push(w);
-    });
-    var widest = Math.max.apply(null, lines.map(function(l){ return c.measureText(l.join(' ')).width; }));
-    if (widest > W*.84){
-      fs *= (W*.84)/widest;
+    var fullW = c.measureText(words.join(' ')).width;
+    if (fullW > W*.72){
+      fs *= (W*.72)/fullW;
       c.font = '800 '+fs+'px Inter, sans-serif';
     }
-    var lineH = fs*1.28;
-    var y0 = H*.46 - (lines.length-1)*lineH/2;
-    var wordIdx = 0;
-    var exit = lt > dur-.16 ? Math.max(0,(dur-lt)/.16) : 1;
-    lines.forEach(function(line, li){
-      var lineW = c.measureText(line.join(' ')).width;
-      var x = (W-lineW)/2;
-      line.forEach(function(w){
-        var i = wordIdx++;
-        var p = smooth(Math.min(1, Math.max(0,(lt - i*.16)/.32)));
-        var isKey = (words.indexOf(w) === hi);
-        c.save();
-        c.globalAlpha = p * exit;
-        c.textAlign = 'left';
-        c.fillStyle = isKey ? ORANGE : (dark ? '#ffffff' : '#0a0a0a');
-        c.fillText(w, x, y0 + li*lineH + (1-p)*fs*.5);
-        c.restore();
-        x += c.measureText(w + ' ').width;
-      });
+    var x0 = W*.20, cy = H*.465;
+    var exit = lt > dur-.14 ? Math.max(0,(dur-lt)/.14) : 1;
+    var x = x0;
+    words.forEach(function(w,i){
+      var p = smooth(Math.min(1, Math.max(0,(lt - .18 - i*.24)/.28)));
+      c.save(); c.globalAlpha = p*exit; c.textAlign = 'left';
+      c.fillStyle = dark ? '#ffffff' : '#0a0a0a';
+      c.fillText(w, x, cy + (1-p)*fs*.45);
+      c.restore();
+      x += c.measureText(w + ' ').width;
     });
-    // ponto laranja viajando sobre a frase
-    var totalWords = words.length;
-    var travel = smooth(Math.min(1, lt / Math.max(.5, totalWords*.16 + .3)));
-    var dotX = W*.14 + travel * W*.72;
-    var dotY = y0 - lineH*.95 + Math.sin(travel*Math.PI*2)*H*.008;
-    c.save(); c.globalAlpha = exit;
-    c.shadowColor = ORANGE; c.shadowBlur = H*.016;
+    // ponto laranja viaja sobre a frase e sai pra cima-direita
+    var travel = Math.min(1, lt / Math.max(.7, dur*.78));
+    var ease = smooth(travel);
+    var dotX = x0 + ease * W*.58;
+    var dotY = cy - fs*1.15 - Math.pow(ease,2.2)*H*.16 + Math.sin(ease*Math.PI)*H*.012;
+    c.save(); c.globalAlpha = exit * (travel>=1 ? 0 : 1);
+    c.shadowColor = ORANGE; c.shadowBlur = H*.012;
     c.fillStyle = ORANGE;
     c.beginPath();
-    c.ellipse(dotX, dotY, H*.013, H*.0095, -.4, 0, Math.PI*2);
+    c.ellipse(dotX, dotY, H*.0085, H*.006, -.55, 0, Math.PI*2);
     c.fill();
     c.restore();
+    // círculo de transição no fim da cena
+    if (lt > dur-.34){
+      var cp = smooth((lt-(dur-.34))/.34);
+      c.save();
+      c.fillStyle = dark ? '#ffffff' : '#0a0a0a';
+      c.beginPath();
+      c.arc(W*.78, H*.30, cp*W*1.05, 0, Math.PI*2);
+      c.fill();
+      c.restore();
+    }
   }
 
   function scheduleSfx(actx, dest, scenes){
@@ -1046,7 +1060,7 @@ $('autoBtn').addEventListener('click', async () => {
       for (var wi=0; wi<wc2; wi++){
         var clk = actx.createOscillator(); clk.type = 'square';
         clk.frequency.value = 1900;
-        var cg = actx.createGain(); var cst = t0+acc+wi*.16;
+        var cg = actx.createGain(); var cst = t0+acc+.18+wi*.24;
         cg.gain.setValueAtTime(0, cst);
         cg.gain.linearRampToValueAtTime(.06, cst+.008);
         cg.gain.exponentialRampToValueAtTime(.001, cst+.05);
@@ -1133,7 +1147,7 @@ $('autoBtn').addEventListener('click', async () => {
       var wc = text.split(/\s+/).length;
       return { text:text, dur: Math.max(1.7, Math.min(2.7, .85 + wc*.3)) };
     });
-    if (outroLine) scenes.push({ text: outroLine, dur: 3.2, outro: true });
+    if (outroLine) scenes.push({ text: outroLine, dur: 4.2, outro: true });
     var total = scenes.reduce(function(a,s){return a+s.dur;},0) + .4;
 
     var btn = $('genBtn'); btn.disabled = true;
