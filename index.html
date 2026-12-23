@@ -285,7 +285,7 @@
   <footer>
     Editor de Vídeo Autônomo · projeto de <b>Daniell Santtos</b> ·
     <a href="https://www.instagram.com/roniereooficial" target="_blank" rel="noopener">@roniereooficial</a><br>
-    Base de edição: referência V13 aprovada · versão web v14
+    Base de edição: referência V13 aprovada · versão web v15
   </footer>
 </div>
 
@@ -1028,17 +1028,17 @@ $('autoBtn').addEventListener('click', async () => {
     var ease = smooth(travel);
     var dotX = x0 + ease * W*.58;
     var dotY = cy - fs*1.15 - Math.pow(ease,2.2)*H*.16 + Math.sin(ease*Math.PI)*H*.012;
-    for (var tr=4; tr>=0; tr--){
+    for (var tr=3; tr>=0; tr--){
       var tt = Math.max(0, travel - tr*.028);
       var te = smooth(tt);
       var tx2 = x0 + te * W*.58;
       var ty2 = cy - fs*1.15 - Math.pow(te,2.2)*H*.16 + Math.sin(te*Math.PI)*H*.012;
       c.save();
-      c.globalAlpha = exit * (travel>=1 ? 0 : 1) * (1 - tr*.19);
+      c.globalAlpha = exit * (travel>=1 ? 0 : 1) * (1 - tr*.26);
       if (tr === 0){ c.shadowColor = ORANGE; c.shadowBlur = H*.012; }
       c.fillStyle = ORANGE;
       c.beginPath();
-      c.ellipse(tx2, ty2, H*.0085*(1+tr*.16), H*.006*(1-tr*.07), -.55, 0, Math.PI*2);
+      c.ellipse(tx2, ty2, H*.0085*(1+tr*.3), H*.006*(1-tr*.12), -.55, 0, Math.PI*2);
       c.fill();
       c.restore();
     }
