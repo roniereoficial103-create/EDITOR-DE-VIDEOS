@@ -166,7 +166,7 @@
     <div>
       <div class="card reveal" style="border-color:rgba(34,211,238,.45)">
         <h2>✨ Edição automática</h2>
-        <p class="hint">A IA ouve o vídeo, transcreve a fala, cria as legendas sincronizadas e coloca a plaquinha quando cada nome é falado. Na primeira vez ela baixa o modelo de transcrição (~40 MB) — depois fica rápido.</p>
+        <p class="hint">A IA ouve o vídeo, transcreve a fala, cria as legendas sincronizadas e coloca a plaquinha quando cada nome é falado. Na primeira vez ela baixa o modelo de transcrição (~80 MB) — depois fica rápido.</p>
         <label>Nomes das pessoas (separados por vírgula)</label>
         <input type="text" id="autoNames" placeholder="Ex.: Felipe, Sérgio">
         <div class="actions">
@@ -427,17 +427,36 @@
     var pop = localT < .14 ? .88 + .12*easeOutBack(localT/.14) : 1;
     var alpha = Math.min(1, localT/.06, Math.max(0,(dur-localT)/.04));
     c.save(); c.globalAlpha = alpha;
-    c.font = '800 '+(fs*pop)+'px Inter, sans-serif';
     c.textBaseline = 'middle';
-    var widths = words.map(function(w){ return c.measureText(w).width; });
-    var space = c.measureText(' ').width;
-    var total = widths.reduce(function(a,b){return a+b;},0) + space*(words.length-1);
-    var x = (W-total)/2, y = H - H*.10;
     c.shadowColor = 'rgba(0,0,0,.65)'; c.shadowBlur = H*.01; c.shadowOffsetY = H*.004;
+    // quebra em linhas que cabem na tela (máx. 90% da largura)
+    var maxW = W*.90, lines = [[]];
+    c.font = '800 '+fs+'px Inter, sans-serif';
     words.forEach(function(w,i){
-      c.fillStyle = (i===hi && w.length>=5) ? '#a9d6f5' : '#fff';
-      c.fillText(w, x, y);
-      x += widths[i] + space;
+      var cur = lines[lines.length-1];
+      var test = cur.concat([{w:w,i:i}]).map(function(o){return o.w;}).join(' ');
+      if (cur.length && c.measureText(test).width > maxW) lines.push([{w:w,i:i}]);
+      else cur.push({w:w,i:i});
+    });
+    // reduz a fonte se alguma linha ainda estourar
+    var widest = 0;
+    lines.forEach(function(line){
+      var lw = c.measureText(line.map(function(o){return o.w;}).join(' ')).width;
+      if (lw > widest) widest = lw;
+    });
+    if (widest > maxW) fs = fs * (maxW/widest);
+    c.font = '800 '+(fs*pop)+'px Inter, sans-serif';
+    var lineH = fs*1.22, y0 = H - H*.10 - (lines.length-1)*lineH;
+    lines.forEach(function(line, li){
+      var widths = line.map(function(o){ return c.measureText(o.w).width; });
+      var space = c.measureText(' ').width;
+      var total = widths.reduce(function(a,b){return a+b;},0) + space*(line.length-1);
+      var x = (W-total)/2, y = y0 + li*lineH;
+      line.forEach(function(o, wi){
+        c.fillStyle = (o.i===hi && o.w.length>=5) ? '#a9d6f5' : '#fff';
+        c.fillText(o.w, x, y);
+        x += widths[wi] + space;
+      });
     });
     c.restore();
   }
@@ -499,7 +518,9 @@
     statusText.textContent = 'Editando e exportando em tempo real… não feche a página.';
     statusBar.style.width = '0%';
 
-    var W = video.videoWidth, H = video.videoHeight;
+    var scale = Math.min(1, 1080/video.videoWidth, 1920/video.videoHeight);
+    var W = Math.round(video.videoWidth*scale/2)*2;
+    var H = Math.round(video.videoHeight*scale/2)*2;
     var canvas = document.createElement('canvas');
     canvas.width = W; canvas.height = H;
     var c = canvas.getContext('2d');
@@ -508,7 +529,8 @@
       var vStream = video.captureStream ? video.captureStream() : video.mozCaptureStream();
       vStream.getAudioTracks().forEach(function(tr){ stream.addTrack(tr); });
     } catch(e){ /* sem áudio capturável: exporta só imagem */ }
-    var mime = ['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']
+    var mime = ['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4',
+                'video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']
       .filter(function(m){ return window.MediaRecorder && MediaRecorder.isTypeSupported(m); })[0];
     if (!mime){
       statusText.textContent = 'Seu navegador não suporta exportação de vídeo. Tente no Chrome.';
@@ -518,7 +540,8 @@
     var chunks = [];
     rec.ondataavailable = function(e){ if (e.data.size) chunks.push(e.data); };
     rec.onstop = function(){
-      var blob = new Blob(chunks, {type:'video/webm'});
+      var blob = new Blob(chunks, {type:mime.split(';')[0]});
+      $('downloadBtn').download = 'video-editado.' + (mime.indexOf('mp4')>=0 ? 'mp4' : 'webm');
       var url = URL.createObjectURL(blob);
       $('resultVideo').src = url;
       $('downloadBtn').href = url;
@@ -587,7 +610,7 @@ $('autoBtn').addEventListener('click', async () => {
     setStatus('Carregando a IA de transcrição…', 12);
     const { pipeline, env } = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2');
     env.allowLocalModels = false;
-    const transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+    const transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-base', {
       progress_callback: p => {
         if (p.status === 'progress' && p.file && p.file.endsWith('.onnx')) {
           setStatus('Baixando o modelo de transcrição… ' + Math.round(p.progress) + '%',
@@ -616,7 +639,7 @@ $('autoBtn').addEventListener('click', async () => {
         const slice = words.slice(i, i + 4);
         ed.items.push({ kind:'cap', text: slice.join(' '),
                         t0: start + i * perWord,
-                        dur: Math.min(1.9, slice.length * perWord + .25) });
+                        dur: Math.max(.5, slice.length * perWord) });
         capCount++;
       }
     });
@@ -644,6 +667,12 @@ $('autoBtn').addEventListener('click', async () => {
       });
     });
 
+    // nenhuma legenda por cima da outra
+    const caps = ed.items.filter(i => i.kind === 'cap').sort((a,b) => a.t0 - b.t0);
+    caps.forEach((c, i) => {
+      const next = caps[i+1];
+      if (next && c.t0 + c.dur > next.t0) c.dur = Math.max(.35, next.t0 - c.t0 - .03);
+    });
     ed.renderItems();
     ed.drawFrame();
     setStatus('Pronto! ' + capCount + ' legendas criadas' +
