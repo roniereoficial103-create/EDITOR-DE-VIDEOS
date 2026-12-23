@@ -132,7 +132,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     lines = [header]
     for chunk in chunks:
         start, end = chunk[0]["start"], chunk[-1]["end"] + 0.12
-        text = " ".join(w["text"] for w in chunk)
+        # Referência V13: caixa alta, branco com palavra principal em azul-claro
+        words_up = [w["text"].upper() for w in chunk]
+        hi = max(range(len(words_up)), key=lambda i: len(words_up[i]))
+        if len(words_up[hi]) >= 5:
+            words_up[hi] = r"{\c&H00F5D6A9&}" + words_up[hi] + r"{\c&H00FFFFFF&}"
+        text = " ".join(words_up)
         # pop-in: escala 88% -> 100% com fade rápido
         effect = r"{\fad(60,40)\fscx88\fscy88\t(0,140,\fscx100\fscy100)}"
         lines.append(
