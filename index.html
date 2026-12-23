@@ -290,7 +290,7 @@
   <footer>
     Editor de Vídeo Autônomo · projeto de <b>Daniell Santtos</b> ·
     <a href="https://www.instagram.com/roniereooficial" target="_blank" rel="noopener">@roniereooficial</a><br>
-    Base de edição: referência V13 aprovada · versão web v17
+    Base de edição: referência V13 aprovada · versão web v18
   </footer>
 </div>
 
@@ -1093,8 +1093,15 @@ $('autoBtn').addEventListener('click', async () => {
       c.shadowBlur = (1-p)*H*.02;
       c.fillText(text.toLowerCase(), W/2, H*.44);
       c.shadowBlur = 0;
-      c.font = '500 '+(H*.024)+'px Jost, sans-serif';
-      try{ c.letterSpacing = (H*.008)+'px'; }catch(e){}
+      var cfs2 = H*.024, ctr2 = H*.008;
+      c.font = '500 '+cfs2+'px Jost, sans-serif';
+      try{ c.letterSpacing = ctr2+'px'; }catch(e){}
+      var ctw2 = c.measureText('CONVERSE COM A NOSSA EQUIPE').width + ctr2*26;
+      if (ctw2 > W*.86){
+        var cr2 = (W*.86)/ctw2; cfs2 *= cr2; ctr2 *= cr2;
+        c.font = '500 '+cfs2+'px Jost, sans-serif';
+        try{ c.letterSpacing = ctr2+'px'; }catch(e){}
+      }
       c.fillStyle = '#073D30';
       c.fillText('CONVERSE COM A NOSSA EQUIPE', W/2, H*.545);
       c.restore();
@@ -1147,7 +1154,7 @@ $('autoBtn').addEventListener('click', async () => {
     c.save(); c.globalAlpha = kp*exit;
     c.fillStyle = '#08794F';
     c.shadowColor = 'rgba(8,121,79,.55)';
-    c.shadowBlur = (1-kp)*H*.028;
+    c.shadowBlur = (1-kp)*H*.012;
     c.fillText(key, W/2, H*.295 + (1-kp)*H*.014);
     c.restore();
     if (after){
@@ -1165,7 +1172,7 @@ $('autoBtn').addEventListener('click', async () => {
       var cx = W/2, cy = H*.66 + (1-cardP)*H*.05;
       c.save(); c.globalAlpha = cardP*exit;
       c.translate(cx, cy); c.rotate(-.035 + Math.sin(tGlobal*.7)*.006);
-      c.shadowColor = 'rgba(30,25,18,.28)'; c.shadowBlur = H*.02; c.shadowOffsetY = H*.01;
+      c.shadowColor = 'rgba(30,25,18,.28)'; c.shadowBlur = H*.008; c.shadowOffsetY = H*.01;
       c.fillStyle = '#ffffff';
       c.beginPath(); c.roundRect(-cw/2, -ch/2, cw, ch, 10); c.fill();
       c.shadowBlur = 0; c.shadowOffsetY = 0;
@@ -1173,9 +1180,19 @@ $('autoBtn').addEventListener('click', async () => {
       ig.addColorStop(0,'#0d4d38'); ig.addColorStop(1,'#052e21');
       c.fillStyle = ig;
       c.beginPath(); c.roundRect(-cw/2+12, -ch/2+12, cw-24, ch-H*.055, 6); c.fill();
+      // fachada estilizada dentro do cartão
+      c.save();
+      c.strokeStyle = 'rgba(50,214,138,.55)'; c.lineWidth = Math.max(2,H*.0022);
+      var bw2 = cw*.62, bh2 = ch*.42, bx2 = -bw2/2, by2 = -bh2/2 - H*.02;
+      c.strokeRect(bx2, by2, bw2, bh2);
+      c.beginPath(); c.moveTo(bx2, by2+bh2*.34); c.lineTo(bx2+bw2, by2+bh2*.34); c.stroke();
+      for (var wi3=1; wi3<4; wi3++){
+        c.beginPath(); c.moveTo(bx2+bw2*wi3/4, by2+bh2*.34); c.lineTo(bx2+bw2*wi3/4, by2+bh2); c.stroke();
+      }
       c.fillStyle = 'rgba(50,214,138,.9)';
-      c.font = 'italic 700 '+(H*.034)+'px "Instrument Serif", serif';
-      c.fillText(key, 0, -H*.012);
+      c.font = 'italic 700 '+(H*.03)+'px "Instrument Serif", serif';
+      c.fillText(key, 0, by2 + bh2*.17);
+      c.restore();
       c.restore();
     }
   }
