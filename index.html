@@ -927,13 +927,13 @@ $('autoBtn').addEventListener('click', async () => {
     glow.addColorStop(.55,'rgba(60,130,220,.12)');
     glow.addColorStop(1,'rgba(0,0,0,0)');
     c.fillStyle = glow; c.fillRect(0,0,W,H);
-    // feixes diagonais discretos
-    c.save(); c.globalAlpha = .05; c.fillStyle = '#bfe0ff';
-    for (var i=-2;i<5;i++){
-      c.save(); c.translate(i*W*.34 + Math.sin(tGlobal*.22)*14, 0); c.transform(1,0,-.32,1,0,0);
-      c.fillRect(0,0,W*.1,H); c.restore();
-    }
-    c.restore();
+    // horizonte suave + reflexo no piso (estúdio)
+    var hz = c.createLinearGradient(0,H*.68,0,H);
+    hz.addColorStop(0,'rgba(140,200,255,.10)'); hz.addColorStop(.25,'rgba(140,200,255,.02)');
+    hz.addColorStop(1,'rgba(0,0,0,.25)');
+    c.fillStyle = hz; c.fillRect(0,H*.68,W,H*.32);
+    c.save(); c.globalAlpha = .35; c.fillStyle = '#9fd0ff';
+    c.fillRect(W*.08, H*.68, W*.84, Math.max(1.5,H*.0012)); c.restore();
     // vinheta + grão
     var vg = c.createRadialGradient(W/2,H*.44,H*.2,W/2,H*.52,H*.8);
     vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(2,8,24,.6)');
@@ -954,7 +954,7 @@ $('autoBtn').addEventListener('click', async () => {
     if (isOutro){
       // fecho em círculo (logo Ágil): anel desenha + marca no centro
       var p = smooth(Math.min(1, lt/.9));
-      var R = W*.30, cx = W/2, cy = H*.40;
+      var R = W*.345, cx = W/2, cy = H*.42;
       c.save();
       c.lineWidth = Math.max(6, W*.012);
       c.strokeStyle = 'rgba(255,255,255,.95)';
@@ -977,10 +977,17 @@ $('autoBtn').addEventListener('click', async () => {
       });
       var ctaP = smooth(Math.min(1, Math.max(0,(lt-1.0)/.45)));
       c.save(); c.globalAlpha = alpha*ctaP;
-      c.font = '500 '+(H*.026)+'px Jost, sans-serif';
+      var cfs = H*.026, ctr = H*.006;
+      c.font = '500 '+cfs+'px Jost, sans-serif';
+      try{ c.letterSpacing = ctr+'px'; }catch(e){}
+      var ctw = c.measureText('CONVERSE COM A NOSSA EQUIPE').width + ctr*26;
+      if (ctw > W*.86){
+        var cr = (W*.86)/ctw; cfs *= cr; ctr *= cr;
+        c.font = '500 '+cfs+'px Jost, sans-serif';
+        try{ c.letterSpacing = ctr+'px'; }catch(e){}
+      }
       c.fillStyle = '#a9d6f5';
-      try{ c.letterSpacing = (H*.006)+'px'; }catch(e){}
-      c.fillText('CONVERSE COM A NOSSA EQUIPE', W/2, cy + R + H*.075);
+      c.fillText('CONVERSE COM A NOSSA EQUIPE', W/2, cy + R + H*.08);
       c.restore();
       c.restore();
       return;
@@ -992,22 +999,30 @@ $('autoBtn').addEventListener('click', async () => {
     var before = words.slice(0,hi).join(' ');
     var key = words[hi];
     var after = words.slice(hi+1).join(' ');
-    var cy = H*.42;
+    var cy = H*.455;
 
     // apoio: Jost maiúscula espaçada (V13)
     if (before){
       var p1 = smooth(Math.min(1, lt/.26));
       c.save(); c.globalAlpha = alpha*p1;
-      c.font = '500 '+(H*.029)+'px Jost, sans-serif';
+      var sfs = H*.029, tracking = H*.0075;
+      c.font = '500 '+sfs+'px Jost, sans-serif';
+      try{ c.letterSpacing = tracking+'px'; }catch(e){}
+      var stw = c.measureText(before.toUpperCase()).width + tracking*before.length;
+      if (stw > W*.86){
+        var ratio = (W*.86)/stw;
+        sfs *= ratio; tracking *= ratio;
+        c.font = '500 '+sfs+'px Jost, sans-serif';
+        try{ c.letterSpacing = tracking+'px'; }catch(e){}
+      }
       c.shadowBlur = lt < .167 ? (1-lt/.167)*12*(H/1920) + H*.007 : H*.007;
-      try{ c.letterSpacing = (H*.0075)+'px'; }catch(e){}
       c.fillStyle = '#ffffff';
-      c.fillText(before.toUpperCase(), W/2, cy - H*.088 + (1-p1)*H*.012);
+      c.fillText(before.toUpperCase(), W/2, cy - H*.098 + (1-p1)*H*.012);
       c.restore();
     }
     // palavra-chave: Bodoni Moda Bold, mask reveal + settle (CUTIVA)
     var label = key.charAt(0).toUpperCase() + key.slice(1).toLowerCase();
-    var fs = H*.098;
+    var fs = H*.118;
     c.font = '800 '+fs+'px "Bodoni Moda", serif';
     var tw = c.measureText(label).width;
     if (tw > W*.9) fs = fs*(W*.9/tw);
@@ -1021,9 +1036,7 @@ $('autoBtn').addEventListener('click', async () => {
     c.rect(W/2 - tw/2 - 8, cy - fs*.75, (tw+16)*reveal, fs*1.5);
     c.clip();
     c.translate(W/2, cy + rise); c.scale(settle, settle);
-    var grad = c.createLinearGradient(0,-fs/2,0,fs/2);
-    grad.addColorStop(0,'#ffffff'); grad.addColorStop(1,'#a9d6f5');
-    c.fillStyle = grad;
+    c.fillStyle = '#ffffff';
     c.fillText(label, 0, 0);
     c.restore();
     // underline reveal
@@ -1033,7 +1046,7 @@ $('autoBtn').addEventListener('click', async () => {
       c.fillStyle = '#7cc4f5';
       c.shadowColor = 'rgba(90,180,255,.9)'; c.shadowBlur = H*.008;
       var uw = Math.min(W*.52, tw*.92) * up;
-      c.beginPath(); c.roundRect(W/2-uw/2, cy + fs*.58, uw, Math.max(4,H*.0045), 3); c.fill();
+      c.beginPath(); c.roundRect(W/2-uw/2, cy + fs*.74, uw, Math.max(4,H*.0045), 3); c.fill();
       c.restore();
     }
     // fecho da frase
@@ -1043,12 +1056,12 @@ $('autoBtn').addEventListener('click', async () => {
       if (after.split(/\s+/).length <= 2){
         c.font = 'italic 700 '+(H*.045)+'px "Bodoni Moda", serif';
         c.fillStyle = '#a9d6f5';
-        c.fillText(after.toLowerCase(), W/2, cy + H*.082);
+        c.fillText(after.toLowerCase(), W/2, cy + H*.098);
       } else {
         c.font = '500 '+(H*.027)+'px Jost, sans-serif';
         try{ c.letterSpacing = (H*.006)+'px'; }catch(e){}
         c.fillStyle = '#ffffff';
-        c.fillText(after.toUpperCase(), W/2, cy + H*.086);
+        c.fillText(after.toUpperCase(), W/2, cy + H*.102);
       }
       c.restore();
     }
