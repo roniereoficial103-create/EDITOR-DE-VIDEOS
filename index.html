@@ -142,6 +142,11 @@
         <input type="text" id="genBrand" value="ÁGIL" placeholder="Ex.: ÁGIL">
       </div>
     </div>
+    <label>Estilo</label>
+    <select id="genStyle">
+      <option value="vanta">Vanta — preto/branco, ponto laranja</option>
+      <option value="verde">Editorial Verde — papel, serifada verde</option>
+    </select>
     <label>Roteiro (opcional — uma ideia por linha; vazio = gerar pelo tema)</label>
     <input type="text" id="genScript" placeholder="Ex.: sua fachada fala antes de você / cliente decide em 3 segundos / invista em presença">
     <div class="actions">
@@ -285,7 +290,7 @@
   <footer>
     Editor de Vídeo Autônomo · projeto de <b>Daniell Santtos</b> ·
     <a href="https://www.instagram.com/roniereooficial" target="_blank" rel="noopener">@roniereooficial</a><br>
-    Base de edição: referência V13 aprovada · versão web v16
+    Base de edição: referência V13 aprovada · versão web v17
   </footer>
 </div>
 
@@ -1065,6 +1070,116 @@ $('autoBtn').addEventListener('click', async () => {
     }
   }
 
+
+  function drawSceneVerde(c, W, H, text, lt, dur, tGlobal, isOutro){
+    // Motion Editorial Verde: papel, apoio pequeno, serifada verde gigante
+    c.fillStyle = '#F1EDEC'; c.fillRect(0,0,W,H);
+    var vg = c.createRadialGradient(W/2,H*.42,H*.15,W/2,H*.5,H*.85);
+    vg.addColorStop(0,'rgba(255,255,255,.5)'); vg.addColorStop(1,'rgba(120,110,95,.22)');
+    c.fillStyle = vg; c.fillRect(0,0,W,H);
+    if (!text) return;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    var exit = lt > dur-.16 ? Math.max(0,(dur-lt)/.16) : 1;
+
+    if (isOutro){
+      var p = smooth(Math.min(1, lt/.7));
+      c.save(); c.globalAlpha = p*exit;
+      c.strokeStyle = 'rgba(7,61,48,.35)'; c.lineWidth = 2; c.setLineDash([3,9]);
+      c.beginPath(); c.arc(W/2, H*.46, W*.34, 0, Math.PI*2); c.stroke();
+      c.setLineDash([]);
+      c.font = 'italic 700 '+(H*.075)+'px "Instrument Serif", serif';
+      c.fillStyle = '#08794F';
+      c.shadowColor = 'rgba(8,121,79,.35)';
+      c.shadowBlur = (1-p)*H*.02;
+      c.fillText(text.toLowerCase(), W/2, H*.44);
+      c.shadowBlur = 0;
+      c.font = '500 '+(H*.024)+'px Jost, sans-serif';
+      try{ c.letterSpacing = (H*.008)+'px'; }catch(e){}
+      c.fillStyle = '#073D30';
+      c.fillText('CONVERSE COM A NOSSA EQUIPE', W/2, H*.545);
+      c.restore();
+      return;
+    }
+
+    var words = text.replace(/[.,;:]+$/,'').split(/\s+/).filter(Boolean);
+    var stop = ['ninguém','ninguem','você','voce','sobre','isso','para','com','uma','que','mas','bem','antes','depois','cada','seu','sua'];
+    var hi = -1, best = -1;
+    words.forEach(function(w,i){
+      var score = w.length + (i===words.length-1?2:0) - (i===0?3:0) - (stop.indexOf(w.toLowerCase())>=0?10:0);
+      if (score > best){ best = score; hi = i; }
+    });
+    var before = words.slice(0,hi).join(' ');
+    var key = words[hi].toLowerCase();
+    var after = words.slice(hi+1).join(' ');
+
+    // círculo pontilhado atrás
+    c.save(); c.globalAlpha = .5*exit;
+    c.strokeStyle = 'rgba(7,61,48,.4)'; c.lineWidth = 2; c.setLineDash([3,9]);
+    c.beginPath(); c.arc(W/2, H*.52, W*.36, 0, Math.PI*2); c.stroke();
+    c.restore();
+    // brilhos
+    [[.16,.30],[.85,.36],[.78,.66]].forEach(function(pos,i){
+      var tw = .5 + .5*Math.sin(tGlobal*2.4 + i*2.1);
+      c.save(); c.globalAlpha = (.25+.55*tw)*exit;
+      c.fillStyle = '#073D30';
+      var sx = W*pos[0], sy = H*pos[1], sr = H*.008*(0.7+tw*.6);
+      c.beginPath();
+      c.moveTo(sx, sy-sr); c.quadraticCurveTo(sx, sy, sx+sr, sy);
+      c.quadraticCurveTo(sx, sy, sx, sy+sr); c.quadraticCurveTo(sx, sy, sx-sr, sy);
+      c.quadraticCurveTo(sx, sy, sx, sy-sr); c.fill();
+      c.restore();
+    });
+
+    if (before){
+      var p1 = smooth(Math.min(1, lt/.3));
+      c.save(); c.globalAlpha = p1*exit;
+      c.font = '600 '+(H*.027)+'px Inter, sans-serif';
+      c.fillStyle = '#1c1a17';
+      c.fillText(before, W/2, H*.205 + (1-p1)*H*.012);
+      c.restore();
+    }
+    // palavra-chave serifada verde com blur-in
+    var fs = H*.105;
+    c.font = 'italic 700 '+fs+'px "Instrument Serif", serif';
+    var tw2 = c.measureText(key).width;
+    if (tw2 > W*.9){ fs *= (W*.9)/tw2; c.font = 'italic 700 '+fs+'px "Instrument Serif", serif'; }
+    var kp = smooth(Math.min(1, Math.max(0,(lt-.22)/.5)));
+    c.save(); c.globalAlpha = kp*exit;
+    c.fillStyle = '#08794F';
+    c.shadowColor = 'rgba(8,121,79,.55)';
+    c.shadowBlur = (1-kp)*H*.028;
+    c.fillText(key, W/2, H*.295 + (1-kp)*H*.014);
+    c.restore();
+    if (after){
+      var p2 = smooth(Math.min(1, Math.max(0,(lt-.55)/.35)));
+      c.save(); c.globalAlpha = p2*exit;
+      c.font = '600 '+(H*.026)+'px Inter, sans-serif';
+      c.fillStyle = '#1c1a17';
+      c.fillText(after, W/2, H*.375);
+      c.restore();
+    }
+    // cartão polaroid embaixo (placeholder da imagem da cena)
+    var cardP = smooth(Math.min(1, Math.max(0,(lt-.35)/.55)));
+    if (cardP > 0){
+      var cw = W*.52, ch = H*.30;
+      var cx = W/2, cy = H*.66 + (1-cardP)*H*.05;
+      c.save(); c.globalAlpha = cardP*exit;
+      c.translate(cx, cy); c.rotate(-.035 + Math.sin(tGlobal*.7)*.006);
+      c.shadowColor = 'rgba(30,25,18,.28)'; c.shadowBlur = H*.02; c.shadowOffsetY = H*.01;
+      c.fillStyle = '#ffffff';
+      c.beginPath(); c.roundRect(-cw/2, -ch/2, cw, ch, 10); c.fill();
+      c.shadowBlur = 0; c.shadowOffsetY = 0;
+      var ig = c.createLinearGradient(0,-ch/2,0,ch/2);
+      ig.addColorStop(0,'#0d4d38'); ig.addColorStop(1,'#052e21');
+      c.fillStyle = ig;
+      c.beginPath(); c.roundRect(-cw/2+12, -ch/2+12, cw-24, ch-H*.055, 6); c.fill();
+      c.fillStyle = 'rgba(50,214,138,.9)';
+      c.font = 'italic 700 '+(H*.034)+'px "Instrument Serif", serif';
+      c.fillText(key, 0, -H*.012);
+      c.restore();
+    }
+  }
+
   function scheduleSfx(actx, dest, scenes){
     var master = actx.createGain(); master.gain.value = .5; master.connect(dest);
     var t0 = actx.currentTime + .05, acc = 0;
@@ -1183,6 +1298,7 @@ $('autoBtn').addEventListener('click', async () => {
     else { $('genTheme').focus(); return; }
     var outroLine = brand ? brand : null;
 
+    var genStyle = $('genStyle').value;
     var scenes = lines.map(function(text){
       var wc = text.split(/\s+/).length;
       return { text:text, dur: Math.max(1.9, .14 + wc*.19 + 1.05) };
@@ -1241,7 +1357,8 @@ $('autoBtn').addEventListener('click', async () => {
         if (t < acc + scenes[i].dur){ scene = scenes[i]; lt = t - acc; sceneIdx = i; break; }
         acc += scenes[i].dur;
       }
-      drawScene(c, W, H, scene ? scene.text : '', lt, scene ? scene.dur : 1, t, scene ? !!scene.outro : false, sceneIdx);
+      if (genStyle === 'verde') drawSceneVerde(c, W, H, scene ? scene.text : '', lt, scene ? scene.dur : 1, t, scene ? !!scene.outro : false);
+      else drawScene(c, W, H, scene ? scene.text : '', lt, scene ? scene.dur : 1, t, scene ? !!scene.outro : false, sceneIdx);
       $('genStatusBar').style.width = Math.min(100, t/total*100) + '%';
       if (t < total) requestAnimationFrame(frame);
       else setTimeout(function(){ rec.stop(); }, 300);
