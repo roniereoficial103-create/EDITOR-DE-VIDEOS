@@ -7,7 +7,7 @@
 <meta name="description" content="Editor de vídeo autônomo: plaquinhas de nome, legendas e fecho de marca no estilo Daniell Santtos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Sora:wght@600;700;800&family=Great+Vibes&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#05070c; --surface:rgba(255,255,255,.035); --border:rgba(255,255,255,.09);
@@ -568,13 +568,95 @@
     return zoom;
   }
 
+
+  /* ---------- legenda editorial (referência Premiere) ---------- */
+  function drawEditorial(c, W, H, text, localT, dur){
+    if (localT < 0 || localT > dur) return;
+    var words = text.replace(/[.,;:]+$/,'').split(/\s+/).filter(Boolean);
+    if (!words.length) return;
+    var hi = 0;
+    words.forEach(function(w,i){ if (w.length > words[hi].length) hi = i; });
+    var before = words.slice(0,hi).join(' ');
+    var key = words[hi];
+    var after = words.slice(hi+1).join(' ');
+    var alpha = Math.min(1, localT/.12) * (localT > dur-.12 ? Math.max(0,(dur-localT)/.12) : 1);
+    var cy = H*.40;
+    c.save();
+    c.globalAlpha = alpha;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = H*.008; c.shadowOffsetY = H*.003;
+    // linha de apoio (fina, minúscula)
+    if (before){
+      var p1 = Math.min(1, localT/.25);
+      c.font = '300 '+(H*.034)+'px Inter, sans-serif';
+      c.fillStyle = 'rgba(255,255,255,'+(.92*p1)+')';
+      c.fillText(before.toLowerCase(), W/2, cy - H*.075 + (1-p1)*H*.012);
+    }
+    // palavra-chave gigante (com contagem se for número)
+    var label = key.toLowerCase();
+    var numMatch = label.match(/^(\d+)(k|mil|%)?$/);
+    if (numMatch){
+      var target = parseInt(numMatch[1],10);
+      var p = Math.min(1, localT/.7);
+      var eased = 1-Math.pow(1-p,3);
+      label = Math.round(target*eased) + (numMatch[2]||'').toUpperCase().replace('MIL',' mil');
+      if (numMatch[2]==='k') label = Math.round(target*eased)+'K';
+    }
+    var fs = H*.085;
+    c.font = '900 '+fs+'px Inter, sans-serif';
+    var tw = c.measureText(label).width;
+    if (tw > W*.92) fs = fs*(W*.92/tw);
+    var pop = localT < .3 ? .7 + .3*easeOutBack(localT/.3) : 1;
+    c.save();
+    c.translate(W/2, cy);
+    c.scale(pop, pop);
+    c.font = '900 '+fs+'px Inter, sans-serif';
+    var grad = c.createLinearGradient(0,-fs/2,0,fs/2);
+    grad.addColorStop(0,'#ffffff'); grad.addColorStop(1,'#cfe9fb');
+    c.fillStyle = grad;
+    c.fillText(label, 0, 0);
+    c.restore();
+    // fecho: script se for curto, senão fina
+    if (after){
+      var p2 = Math.min(1, Math.max(0,(localT-.15)/.3));
+      if (after.split(/\s+/).length <= 2){
+        c.font = (H*.052)+'px "Great Vibes", cursive';
+        c.fillStyle = 'rgba(255,255,255,'+(.95*p2)+')';
+        c.fillText(after.toLowerCase(), W/2, cy + H*.062);
+      } else {
+        c.font = '300 '+(H*.032)+'px Inter, sans-serif';
+        c.fillStyle = 'rgba(255,255,255,'+(.92*p2)+')';
+        c.fillText(after.toLowerCase(), W/2, cy + H*.068);
+      }
+    }
+    c.restore();
+  }
+  function drawLightLeak(c, W, H, t){
+    var evs = keywordEvents();
+    for (var i=0;i<evs.length;i++){
+      var lt = t - evs[i].t0;
+      if (lt < 0 || lt > .28) continue;
+      var a = (1 - lt/.28) * .55;
+      var g = c.createRadialGradient(W*.85, H*.1, 0, W*.85, H*.1, W*1.1);
+      g.addColorStop(0,'rgba(255,190,90,'+a+')');
+      g.addColorStop(.45,'rgba(255,90,40,'+(a*.65)+')');
+      g.addColorStop(1,'rgba(200,30,60,0)');
+      c.save(); c.globalCompositeOperation = 'screen';
+      c.fillStyle = g; c.fillRect(0,0,W,H);
+      c.restore();
+      break;
+    }
+  }
+
   function drawOverlays(c, W, H, t){
     drawKeyword(c, W, H, t);
     items.forEach(function(it){
       if (it.kind === 'tag') drawTag(c, W, H, it.text, it.side, t - it.t0);
+      else if (it.style === 'editorial') drawEditorial(c, W, H, it.text, t - it.t0, it.dur);
       else drawCaption(c, W, H, it.text, t - it.t0, it.dur);
     });
     drawBrand(c, W, H, $('brand').value.trim(), t, video.duration||0);
+    drawLightLeak(c, W, H, t);
   }
   function drawFrame(){
     if (!video.videoWidth) return;
@@ -726,7 +808,7 @@ $('autoBtn').addEventListener('click', async () => {
       const perWord = Math.max(.18, (end - start) / words.length);
       for (let i = 0; i < words.length; i += 4) {
         const slice = words.slice(i, i + 4);
-        ed.items.push({ kind:'cap', text: slice.join(' '),
+        ed.items.push({ kind:'cap', style:'editorial', text: slice.join(' '),
                         t0: start + i * perWord,
                         dur: Math.max(.5, slice.length * perWord) });
         capCount++;
