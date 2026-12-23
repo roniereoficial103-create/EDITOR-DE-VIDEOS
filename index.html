@@ -290,7 +290,7 @@
   <footer>
     Editor de Vídeo Autônomo · projeto de <b>Daniell Santtos</b> ·
     <a href="https://www.instagram.com/roniereooficial" target="_blank" rel="noopener">@roniereooficial</a><br>
-    Base de edição: referência V13 aprovada · versão web v19
+    Base de edição: referência V13 aprovada · versão web v20
   </footer>
 </div>
 
@@ -1071,12 +1071,146 @@ $('autoBtn').addEventListener('click', async () => {
   }
 
 
+
+  // ilustração gerada: fachada completa desenhada por código
+  function drawIllustration(c, W, H, t, seed, signText){
+    var horizon = H*.78;
+    // céu
+    var sky = c.createLinearGradient(0,0,0,horizon);
+    sky.addColorStop(0,'#0b3d2c'); sky.addColorStop(.55,'#0e5c40'); sky.addColorStop(1,'#12805a');
+    c.fillStyle = sky; c.fillRect(0,0,W,horizon);
+    // sol com brilho
+    var sunX = W*.8, sunY = H*.16;
+    var sg = c.createRadialGradient(sunX,sunY,0,sunX,sunY,W*.42);
+    sg.addColorStop(0,'rgba(190,255,220,.85)'); sg.addColorStop(.25,'rgba(120,240,190,.35)');
+    sg.addColorStop(1,'rgba(120,240,190,0)');
+    c.fillStyle = sg; c.fillRect(0,0,W,horizon);
+    c.fillStyle = '#eafff3';
+    c.beginPath(); c.arc(sunX,sunY,W*.045,0,Math.PI*2); c.fill();
+    // nuvens derivando
+    c.fillStyle = 'rgba(255,255,255,.16)';
+    for (var ci=0; ci<4; ci++){
+      var cx2 = ((ci*.31 + t*.008*(1+ci*.3)) % 1.25 - .12) * W;
+      var cy2 = H*(.08+ci*.07);
+      [[0,0,.09],[.07,.012,.065],[-.07,.014,.06]].forEach(function(b){
+        c.beginPath(); c.ellipse(cx2+b[0]*W, cy2+b[1]*H, W*b[2], H*.02, 0, 0, Math.PI*2); c.fill();
+      });
+    }
+    // prédios ao fundo
+    c.fillStyle = 'rgba(4,32,23,.55)';
+    var rng = seed;
+    function rnd(){ rng = (rng*9301+49297)%233280; return rng/233280; }
+    var bx = -W*.05;
+    while (bx < W*1.05){
+      var bw = W*(.1+rnd()*.14), bh = H*(.22+rnd()*.3);
+      c.fillRect(bx, horizon-bh, bw, bh);
+      c.fillStyle = 'rgba(255,240,190,.5)';
+      for (var wy=0; wy<5; wy++) for (var wx=0; wx<3; wx++){
+        if (rnd() > .45) c.fillRect(bx+bw*(.15+wx*.3), horizon-bh+H*.03+wy*bh*.17, bw*.13, H*.016);
+      }
+      c.fillStyle = 'rgba(4,32,23,.55)';
+      bx += bw + W*.015;
+    }
+    // fachada principal
+    var fx = W*.13, fw = W*.74, fy = H*.40, fh = horizon-fy;
+    var wall = c.createLinearGradient(fx,0,fx+fw,0);
+    wall.addColorStop(0,'#e9e4da'); wall.addColorStop(.5,'#f7f3ea'); wall.addColorStop(1,'#ddd5c6');
+    c.fillStyle = wall; c.fillRect(fx,fy,fw,fh);
+    c.fillStyle = 'rgba(0,0,0,.14)'; c.fillRect(fx+fw*.86,fy,fw*.14,fh);
+    // letreiro com neon pulsante
+    var pulse = .75 + .25*Math.sin(t*3.2);
+    c.save();
+    c.shadowColor = 'rgba(50,214,138,'+pulse+')'; c.shadowBlur = H*.02*pulse;
+    c.fillStyle = '#073D30';
+    c.beginPath(); c.roundRect(fx+fw*.06, fy+H*.025, fw*.88, H*.085, 12); c.fill();
+    c.restore();
+    c.strokeStyle = 'rgba(50,214,138,'+(.55+.45*pulse)+')';
+    c.lineWidth = Math.max(2,H*.0025);
+    c.beginPath(); c.roundRect(fx+fw*.06, fy+H*.025, fw*.88, H*.085, 12); c.stroke();
+    c.fillStyle = '#eafff3'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    var sfs = H*.042;
+    c.font = '800 '+sfs+'px Inter, sans-serif';
+    var sign = (signText||'ÁGIL').toUpperCase();
+    while (c.measureText(sign).width > fw*.8 && sfs > 10){
+      sfs *= .92; c.font = '800 '+sfs+'px Inter, sans-serif';
+    }
+    c.fillText(sign, fx+fw/2, fy+H*.068);
+    // vitrine com reflexo varrendo
+    var vx = fx+fw*.08, vy = fy+H*.145, vw = fw*.52, vh = fh-H*.17;
+    var glass = c.createLinearGradient(vx,vy,vx+vw,vy+vh);
+    glass.addColorStop(0,'#123f31'); glass.addColorStop(.5,'#1c6b4f'); glass.addColorStop(1,'#0a2e22');
+    c.fillStyle = glass; c.fillRect(vx,vy,vw,vh);
+    c.save();
+    c.beginPath(); c.rect(vx,vy,vw,vh); c.clip();
+    var sweep = ((t*.14) % 1.6) - .3;
+    c.fillStyle = 'rgba(255,255,255,.20)';
+    c.save(); c.translate(vx+sweep*vw, vy); c.transform(1,0,-.4,1,0,0);
+    c.fillRect(0,0,vw*.18,vh); c.restore();
+    c.fillStyle = 'rgba(255,255,255,.10)';
+    c.save(); c.translate(vx+sweep*vw+vw*.3, vy); c.transform(1,0,-.4,1,0,0);
+    c.fillRect(0,0,vw*.07,vh); c.restore();
+    c.restore();
+    c.strokeStyle = 'rgba(7,61,48,.8)'; c.lineWidth = Math.max(2,H*.002);
+    c.strokeRect(vx,vy,vw,vh);
+    c.beginPath(); c.moveTo(vx+vw/2,vy); c.lineTo(vx+vw/2,vy+vh); c.stroke();
+    // porta
+    var dx = fx+fw*.68, dw = fw*.22;
+    c.fillStyle = '#073D30'; c.fillRect(dx,vy,dw,vh);
+    c.fillStyle = 'rgba(140,230,190,.85)';
+    c.fillRect(dx+dw*.12, vy+H*.02, dw*.76, vh*.55);
+    c.fillStyle = '#32D68A';
+    c.beginPath(); c.arc(dx+dw*.82, vy+vh*.58, Math.max(2.5,H*.004), 0, Math.PI*2); c.fill();
+    // toldo listrado
+    var ay = vy-H*.012;
+    for (var ai=0; ai<8; ai++){
+      c.fillStyle = ai%2 ? '#08794F' : '#f1edec';
+      var ax = vx + (vw+dw+fw*.08)*ai/8;
+      c.beginPath();
+      c.moveTo(ax, ay-H*.028); c.lineTo(ax+(vw+dw+fw*.08)/8, ay-H*.028);
+      c.lineTo(ax+(vw+dw+fw*.08)/8+W*.008, ay); c.lineTo(ax+W*.008, ay);
+      c.closePath(); c.fill();
+    }
+    // calçada + rua
+    c.fillStyle = '#cfc8b8'; c.fillRect(0,horizon,W,H-horizon);
+    c.fillStyle = 'rgba(0,0,0,.16)'; c.fillRect(0,horizon,W,H*.008);
+    c.strokeStyle = 'rgba(0,0,0,.14)'; c.lineWidth = 2;
+    for (var si=0; si<6; si++){
+      c.beginPath(); c.moveTo(W*si/5, horizon); c.lineTo(W*(si/5-.06), H); c.stroke();
+    }
+    // plantas
+    [[.07],[.93]].forEach(function(px){
+      var plx = W*px[0];
+      c.fillStyle = '#8a5a3b';
+      c.beginPath(); c.moveTo(plx-W*.028,horizon+H*.01); c.lineTo(plx+W*.028,horizon+H*.01);
+      c.lineTo(plx+W*.02,horizon+H*.055); c.lineTo(plx-W*.02,horizon+H*.055); c.closePath(); c.fill();
+      c.strokeStyle = '#0e6b47'; c.lineWidth = Math.max(2.5,H*.0035);
+      for (var li=0; li<7; li++){
+        var ang = -Math.PI/2 + (li-3)*.32 + Math.sin(t*1.6+li)*.05;
+        c.beginPath(); c.moveTo(plx, horizon+H*.012);
+        c.quadraticCurveTo(plx+Math.cos(ang)*W*.035, horizon+H*.012+Math.sin(ang)*H*.045,
+                           plx+Math.cos(ang)*W*.055, horizon+H*.012+Math.sin(ang)*H*.075);
+        c.stroke();
+      }
+    });
+    // partículas de luz
+    c.fillStyle = 'rgba(220,255,235,.7)';
+    for (var pi=0; pi<22; pi++){
+      var pxx = ((pi*173 + t*14*(1+pi%3)) % W);
+      var pyy = H - ((pi*211 + t*26*(0.6+(pi%4)/5)) % (H*.85));
+      c.globalAlpha = .25 + .45*Math.abs(Math.sin(t*1.8+pi));
+      c.beginPath(); c.arc(pxx, pyy, 1.8+(pi%3), 0, Math.PI*2); c.fill();
+    }
+    c.globalAlpha = 1;
+  }
+
   function drawSceneVerde(c, W, H, text, lt, dur, tGlobal, isOutro){
     // Motion Editorial Verde: papel, apoio pequeno, serifada verde gigante
-    c.fillStyle = '#F1EDEC'; c.fillRect(0,0,W,H);
-    var vg = c.createRadialGradient(W/2,H*.42,H*.15,W/2,H*.5,H*.85);
-    vg.addColorStop(0,'rgba(255,255,255,.5)'); vg.addColorStop(1,'rgba(120,110,95,.22)');
-    c.fillStyle = vg; c.fillRect(0,0,W,H);
+    drawIllustration(c, W, H, tGlobal, 12345, $('genBrand').value.trim() || 'ÁGIL');
+    var veil = c.createLinearGradient(0,0,0,H*.62);
+    veil.addColorStop(0,'rgba(241,237,236,.96)');
+    veil.addColorStop(.62,'rgba(241,237,236,.88)');
+    veil.addColorStop(1,'rgba(241,237,236,0)');
+    c.fillStyle = veil; c.fillRect(0,0,W,H*.62);
     // manchas duotone em parallax
     [[.12,.18,.42,'8,121,79'],[.92,.55,.5,'7,61,48'],[.2,.88,.38,'50,214,138']].forEach(function(b,i){
       var bx = W*(b[0] + Math.sin(tGlobal*.45+i*2.2)*.045);
@@ -1185,10 +1319,12 @@ $('autoBtn').addEventListener('click', async () => {
       c.fillStyle = '#ffffff';
       c.beginPath(); c.roundRect(-cw/2, -ch/2, cw, ch, 10); c.fill();
       c.shadowBlur = 0; c.shadowOffsetY = 0;
-      var ig = c.createLinearGradient(0,-ch/2,0,ch/2);
-      ig.addColorStop(0,'#0d4d38'); ig.addColorStop(1,'#052e21');
-      c.fillStyle = ig;
-      c.beginPath(); c.roundRect(-cw/2+12, -ch/2+12, cw-24, ch-H*.055, 6); c.fill();
+      c.save();
+      c.beginPath(); c.roundRect(-cw/2+12, -ch/2+12, cw-24, ch-H*.055, 6); c.clip();
+      c.translate(-cw/2+12, -ch/2+12);
+      c.scale((cw-24)/W, (ch-H*.055)/H);
+      drawIllustration(c, W, H, tGlobal, 777, $('genBrand').value.trim() || 'ÁGIL');
+      c.restore();
       // fachada estilizada dentro do cartão
       c.save();
       c.strokeStyle = 'rgba(50,214,138,.55)'; c.lineWidth = Math.max(2,H*.0022);
