@@ -129,6 +129,37 @@
     <p>Plaquinhas de nome com motion, legendas em caixa alta com destaque azul-claro e fecho de marca — no estilo aprovado da referência V13, direto no navegador.</p>
   </header>
 
+  <div class="card reveal" style="margin-top:34px;border-color:rgba(129,140,248,.5)">
+    <h2>🎨 Gerar vídeo do zero — sem subir nada</h2>
+    <p class="hint">Digite um tema e o editor escreve o roteiro, ou cole seu roteiro (uma ideia por linha). Ele gera o vídeo vertical com tipografia animada, fundo em movimento, light leak e trilha ambiente — pronto pra baixar.</p>
+    <div class="row">
+      <div>
+        <label>Tema do vídeo</label>
+        <input type="text" id="genTheme" placeholder="Ex.: fachadas que vendem">
+      </div>
+      <div>
+        <label>Marca (fecho)</label>
+        <input type="text" id="genBrand" placeholder="Ex.: ÁGIL SOLUÇÕES VISUAIS">
+      </div>
+    </div>
+    <label>Roteiro (opcional — uma ideia por linha; vazio = gerar pelo tema)</label>
+    <input type="text" id="genScript" placeholder="Ex.: sua fachada fala antes de você / cliente decide em 3 segundos / invista em presença">
+    <div class="actions">
+      <button class="btn btn-primary" id="genBtn">🎬 Gerar vídeo</button>
+    </div>
+    <div class="status" id="genStatus">
+      <span id="genStatusText"></span>
+      <div class="bar"><i id="genStatusBar"></i></div>
+    </div>
+    <div class="result" id="genResult">
+      <video id="genVideo" controls playsinline style="width:100%;max-width:340px;border-radius:14px;background:#000;display:block;margin:0 auto"></video>
+      <div class="actions">
+        <a class="btn btn-primary" id="genDownload" download="video-gerado.mp4">⬇ Baixar vídeo gerado</a>
+      </div>
+    </div>
+  </div>
+
+
   <div class="layout">
     <!-- palco -->
     <div class="card reveal">
@@ -244,36 +275,6 @@
     </div>
   </div>
 
-
-  <div class="card reveal" style="margin-top:26px;border-color:rgba(129,140,248,.5)">
-    <h2>🎨 Gerar vídeo do zero — sem subir nada</h2>
-    <p class="hint">Digite um tema e o editor escreve o roteiro, ou cole seu roteiro (uma ideia por linha). Ele gera o vídeo vertical com tipografia animada, fundo em movimento, light leak e trilha ambiente — pronto pra baixar.</p>
-    <div class="row">
-      <div>
-        <label>Tema do vídeo</label>
-        <input type="text" id="genTheme" placeholder="Ex.: fachadas que vendem">
-      </div>
-      <div>
-        <label>Marca (fecho)</label>
-        <input type="text" id="genBrand" placeholder="Ex.: ÁGIL SOLUÇÕES VISUAIS">
-      </div>
-    </div>
-    <label>Roteiro (opcional — uma ideia por linha; vazio = gerar pelo tema)</label>
-    <input type="text" id="genScript" placeholder="Ex.: sua fachada fala antes de você / cliente decide em 3 segundos / invista em presença">
-    <div class="actions">
-      <button class="btn btn-primary" id="genBtn">🎬 Gerar vídeo</button>
-    </div>
-    <div class="status" id="genStatus">
-      <span id="genStatusText"></span>
-      <div class="bar"><i id="genStatusBar"></i></div>
-    </div>
-    <div class="result" id="genResult">
-      <video id="genVideo" controls playsinline style="width:100%;max-width:340px;border-radius:14px;background:#000;display:block;margin:0 auto"></video>
-      <div class="actions">
-        <a class="btn btn-primary" id="genDownload" download="video-gerado.mp4">⬇ Baixar vídeo gerado</a>
-      </div>
-    </div>
-  </div>
 
   <div class="steps">
     <div class="step reveal"><span class="n">PASSO 01</span><b>Escolha o vídeo</b><span>Horizontal ou vertical — o formato original é preservado, rosto sempre livre.</span></div>
