@@ -285,7 +285,7 @@
   <footer>
     Editor de Vídeo Autônomo · projeto de <b>Daniell Santtos</b> ·
     <a href="https://www.instagram.com/roniereooficial" target="_blank" rel="noopener">@roniereooficial</a><br>
-    Base de edição: referência V13 aprovada · versão web v1
+    Base de edição: referência V13 aprovada · versão web v10
   </footer>
 </div>
 
@@ -945,6 +945,15 @@ $('autoBtn').addEventListener('click', async () => {
     }
     c.restore();
 
+    // kicker + progresso
+    c.save();
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '600 '+(H*.02)+'px Jost, sans-serif';
+    try{ c.letterSpacing = (H*.008)+'px'; }catch(e){}
+    c.fillStyle = 'rgba(169,214,245,.75)';
+    c.fillText('ÁGIL · SOLUÇÕES VISUAIS', W/2, H*.075);
+    c.restore();
+
     if (!text) return;
     var alpha = Math.min(1, lt/.14) * (lt > dur-.133 ? Math.max(0,(dur-lt)/.133) : 1);
     c.save(); c.globalAlpha = alpha;
@@ -994,8 +1003,14 @@ $('autoBtn').addEventListener('click', async () => {
     }
 
     var words = text.replace(/[.,;:]+$/,'').split(/\s+/).filter(Boolean);
-    var hi = 0;
-    words.forEach(function(w,i){ if (w.length > words[hi].length) hi = i; });
+    var stop = ['ninguém','ninguem','você','voce','sobre','isso','para','com','uma','que','mas','bem','antes','depois','cada','seu','sua','the'];
+    var hi = -1, best = -1;
+    words.forEach(function(w,i){
+      var score = w.length + (i === words.length-1 ? 2 : 0) - (i === 0 ? 3 : 0)
+                - (stop.indexOf(w.toLowerCase()) >= 0 ? 10 : 0);
+      if (score > best){ best = score; hi = i; }
+    });
+    if (hi < 0) hi = words.length - 1;
     var before = words.slice(0,hi).join(' ');
     var key = words[hi];
     var after = words.slice(hi+1).join(' ');
@@ -1046,7 +1061,7 @@ $('autoBtn').addEventListener('click', async () => {
       c.fillStyle = '#7cc4f5';
       c.shadowColor = 'rgba(90,180,255,.9)'; c.shadowBlur = H*.008;
       var uw = Math.min(W*.52, tw*.92) * up;
-      c.beginPath(); c.roundRect(W/2-uw/2, cy + fs*.74, uw, Math.max(4,H*.0045), 3); c.fill();
+      c.beginPath(); c.roundRect(W/2-uw/2, cy + fs*.80, uw, Math.max(4,H*.0045), 3); c.fill();
       c.restore();
     }
     // fecho da frase
@@ -1056,12 +1071,12 @@ $('autoBtn').addEventListener('click', async () => {
       if (after.split(/\s+/).length <= 2){
         c.font = 'italic 700 '+(H*.045)+'px "Bodoni Moda", serif';
         c.fillStyle = '#a9d6f5';
-        c.fillText(after.toLowerCase(), W/2, cy + H*.098);
+        c.fillText(after.toLowerCase(), W/2, cy + H*.118);
       } else {
         c.font = '500 '+(H*.027)+'px Jost, sans-serif';
         try{ c.letterSpacing = (H*.006)+'px'; }catch(e){}
         c.fillStyle = '#ffffff';
-        c.fillText(after.toUpperCase(), W/2, cy + H*.102);
+        c.fillText(after.toUpperCase(), W/2, cy + H*.120);
       }
       c.restore();
     }
@@ -1165,7 +1180,7 @@ $('autoBtn').addEventListener('click', async () => {
 
     var scenes = lines.map(function(text){
       var wc = text.split(/\s+/).length;
-      return { text:text, dur: Math.max(1.9, Math.min(3.4, 1.0 + wc*.36)) };
+      return { text:text, dur: Math.max(1.7, Math.min(2.7, .85 + wc*.3)) };
     });
     if (outroLine) scenes.push({ text: outroLine, dur: 3.2, outro: true });
     var total = scenes.reduce(function(a,s){return a+s.dur;},0) + .4;
